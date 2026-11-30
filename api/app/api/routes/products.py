@@ -74,6 +74,7 @@ from app.schemas import (
 )
 from app.services.ad_experiment_stats import build_ad_experiment_dashboard
 from app.services.competitor_monitoring import next_check_time, run_competitor_monitor
+from app.services.creative_plans import generate_main_image_plans, generate_video_script_plans
 from app.services.generated_assets import sync_generated_assets_from_creative_plans
 from app.services.inventory import InventoryAdjustmentError, adjust_inventory, create_inventory_item_for_sku
 from app.services.link_extraction import LinkExtractionError, fetch_competitor_profile
@@ -84,6 +85,7 @@ from app.services.promotion_links import (
 )
 from app.services.public_link_parse_tasks import enqueue_competitor_import_task, run_public_link_parse_task
 from app.services.review import enrich_performance_metrics
+from app.services.diagnosis import generate_product_diagnosis as build_product_diagnosis
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -826,7 +828,38 @@ def generate_main_image_creative_plans(
     db: SessionDep,
     _current_user: Annotated[User, Depends(require_edit_permission)],
 ) -> list[CreativePlan]:
-    raise HTTPException(status_code=501, detail="本阶段尚未接入，请完成后续大模型或 Agent 章节。")
+    get_product_or_404(db, product_id)
+    statement = (
+        select(Product)
+        .where(Product.id == product_id)
+        .options(
+            selectinload(Product.competitors),
+            selectinload(Product.diagnoses),
+        )
+    )
+    product = db.scalars(statement).first()
+    if product is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+
+    latest_diagnosis = product.diagnoses[0] if product.diagnoses else None
+    plan_payloads = generate_main_image_plans(product, latest_diagnosis)
+    creative_plans = [
+        CreativePlan(
+            product_id=product_id,
+            type=CreativePlanType.MAIN_IMAGE,
+            title=payload["title"],
+            content=payload,
+            rationale=payload["angle"],
+        )
+        for payload in plan_payloads
+    ]
+
+    db.add_all(creative_plans)
+    db.commit()
+    for creative_plan in creative_plans:
+        db.refresh(creative_plan)
+    return creative_plans
+
 
 
 @router.post(
@@ -839,7 +872,36 @@ def generate_video_script_creative_plans(
     db: SessionDep,
     _current_user: Annotated[User, Depends(require_edit_permission)],
 ) -> list[CreativePlan]:
-    raise HTTPException(status_code=501, detail="本阶段尚未接入，请完成后续大模型或 Agent 章节。")
+    get_product_or_404(db, product_id)
+    statement = (
+        select(Product)
+        .where(Product.id == product_id)
+        .options(
+            selectinload(Product.competitors),
+            selectinload(Product.diagnoses),
+        )
+    )
+    product = db.scalars(statement).first()
+    if product is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+
+    latest_diagnosis = product.diagnoses[0] if product.diagnoses else None
+    plan_payloads = generate_video_script_plans(product, latest_diagnosis)
+    creative_plans = [
+        CreativePlan(
+            product_id=product_id,
+            type=CreativePlanType.VIDEO_SCRIPT,
+            title=payload["title"],
+            content=payload,
+            rationale=payload["angle"],
+        )
+        for payload in plan_payloads
+    ]
+    db.add_all(creative_plans)
+    db.commit()
+    for creative_plan in creative_plans:
+        db.refresh(creative_plan)
+    return creative_plans
 
 
 @router.post(
@@ -1190,7 +1252,27 @@ def generate_product_diagnosis(
     db: SessionDep,
     _current_user: Annotated[User, Depends(require_edit_permission)],
 ) -> ProductDiagnosis:
-    raise HTTPException(status_code=501, detail="本阶段尚未接入，请完成后续大模型或 Agent 章节。")
+    # 1.并验证商品关联workspace是否和当前用户的workspace一致
+    get_product_or_404(db, product_id)
+    # 2.查询商品信息和关联的竞品信息
+    statement = (
+        select(Product)
+        .where(Product.id == product_id)
+        .options(selectinload(Product.competitors))
+    )
+    product:Product = db.scalars(statement).first()
+    if product is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+    # 3.调用generate_product_diagnosis生成商品诊断
+    diagnosis_payload = build_product_diagnosis(product)
+    # 4.将诊断结果保存到数据库
+    diagnosis = ProductDiagnosis(product_id=product_id, **diagnosis_payload)
+    db.add(diagnosis)
+    db.commit()
+    db.refresh(diagnosis)
+    # 5.返回结果
+    return diagnosis
+
 
 
 @router.patch(
