@@ -73,6 +73,7 @@ from app.schemas import (
     ReviewReportUpdate,
 )
 from app.services.ad_experiment_stats import build_ad_experiment_dashboard
+from app.services.ad_experiments import build_ad_experiment_payload
 from app.services.competitor_monitoring import next_check_time, run_competitor_monitor
 from app.services.creative_plans import generate_main_image_plans, generate_video_script_plans
 from app.services.generated_assets import sync_generated_assets_from_creative_plans
@@ -84,8 +85,9 @@ from app.services.promotion_links import (
     make_short_code,
 )
 from app.services.public_link_parse_tasks import enqueue_competitor_import_task, run_public_link_parse_task
-from app.services.review import enrich_performance_metrics
+from app.services.review import enrich_performance_metrics, generate_review
 from app.services.diagnosis import generate_product_diagnosis as build_product_diagnosis
+from app.services.ad_recommendations import generate_ad_recommendation as build_ad_recommendation
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -1060,7 +1062,26 @@ def generate_ad_recommendation(
     db: SessionDep,
     _current_user: Annotated[User, Depends(require_edit_permission)],
 ) -> AdRecommendation:
-    raise HTTPException(status_code=501, detail="本阶段尚未接入，请完成后续大模型或 Agent 章节。")
+    get_product_or_404(db, product_id)
+    product = db.scalars(
+        select(Product)
+        .where(Product.id == product_id)
+        .options(
+            selectinload(Product.creative_plans),
+            selectinload(Product.performance_records),
+            selectinload(Product.diagnoses),
+        )
+    ).first()
+    if product is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+
+    # 这里仅生成可编辑的投放建议记录，不对接广告平台，也不自动调整预算。
+    payload = build_ad_recommendation(product)
+    recommendation = AdRecommendation(product_id=product_id, **payload)
+    db.add(recommendation)
+    db.commit()
+    db.refresh(recommendation)
+    return recommendation
 
 
 @router.patch(
@@ -1125,7 +1146,26 @@ def generate_ad_experiment(
     db: SessionDep,
     _current_user: Annotated[User, Depends(require_edit_permission)],
 ) -> AdExperiment:
-    raise HTTPException(status_code=501, detail="本阶段尚未接入，请完成后续大模型或 Agent 章节。")
+    get_product_or_404(db, product_id)
+    product = db.scalars(
+        select(Product)
+        .where(Product.id == product_id)
+        .options(
+            selectinload(Product.generated_assets),
+            selectinload(Product.promotion_links),
+            selectinload(Product.performance_records),
+        )
+    ).first()
+    if product is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+
+    # 自动生成的实验保持 draft 状态，只是帮运营准备计划草稿，不会创建真实广告计划。
+    payload = build_ad_experiment_payload(product)
+    experiment = AdExperiment(product_id=product_id, **payload)
+    db.add(experiment)
+    db.commit()
+    db.refresh(experiment)
+    return experiment
 
 
 @router.patch(
@@ -1239,7 +1279,37 @@ def generate_review_report(
     db: SessionDep,
     _current_user: Annotated[User, Depends(require_edit_permission)],
 ) -> ReviewReport:
-    raise HTTPException(status_code=501, detail="本阶段尚未接入，请完成后续大模型或 Agent 章节。")
+    get_product_or_404(db, product_id)
+    statement = (
+        select(Product)
+        .where(Product.id == product_id)
+        .options(
+            selectinload(Product.performance_records).selectinload(
+                PerformanceRecord.creative_plan
+            ),
+            selectinload(Product.performance_records).selectinload(
+                PerformanceRecord.ad_experiment
+            ),
+            selectinload(Product.performance_records).selectinload(
+                PerformanceRecord.promotion_link
+            ),
+            selectinload(Product.diagnoses),
+        )
+    )
+    product = db.scalars(statement).first()
+    if product is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+
+    try:
+        review_payload = generate_review(product)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    review_report = ReviewReport(product_id=product_id, **review_payload)
+    db.add(review_report)
+    db.commit()
+    db.refresh(review_report)
+    return review_report
 
 
 @router.post(
