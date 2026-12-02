@@ -55,12 +55,15 @@ def generate_ad_recommendation(product: Product) -> dict[str, Any]:
 
 def generate_llm_ad_recommendation(product: Product) -> dict[str, Any]:
     """生成llm投放建议；集中执行业务校验、状态变更与持久化，并返回可验证结果。"""
+    messages = _build_ad_messages(product)
     parsed, raw_response = create_json_chat_completion(
-        _build_ad_messages(product),
+        messages,
         max_tokens=2600,
         temperature=0.35,
     )
     recommendation = AdRecommendationOutput.model_validate(parsed)
+
+
     content = recommendation.model_dump()
     # 模型名可用于后续复盘生成质量，但投放建议本身仍按结构化字段保存，方便人工编辑。
     content["llm_model"] = raw_response.get("model")

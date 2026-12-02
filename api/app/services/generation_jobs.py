@@ -8,6 +8,7 @@ from app.db.session import SessionLocal
 from app.models import CreativePlan, GenerationJob, GenerationJobEvent, GenerationJobKind, GenerationJobStatus
 from app.services.generated_assets import create_generated_asset
 from app.services.image_generation import generate_main_image_asset
+from app.services.image_generation_qwen import generate_main_image_asset_by_qwen
 from app.services.video_generation import generate_video_asset
 
 
@@ -70,8 +71,9 @@ def dispatch_generation_job(job_id: int, background_tasks: object | None = None)
     settings = get_settings()
     if settings.task_queue_backend == "celery":
         # 耗时生成交给独立 Worker，避免阻塞 Web 进程。
-        # from app.worker.tasks import run_generation_job_task
-        # run_generation_job_task.delay(job_id)
+        from app.worker.tasks import run_generation_job_task
+        # 延迟执行任务
+        run_generation_job_task.delay(job_id)
         return
     if background_tasks is not None and hasattr(background_tasks, "add_task"):
         # 本地与轻量部署使用后台任务，保持部署简单。
@@ -156,7 +158,10 @@ def _mark_failed_or_retry(job: GenerationJob, exc: Exception) -> None:
 def _generate_asset(db: Session, job: GenerationJob, creative_plan: CreativePlan) -> dict:
     """按任务种类调用对应的媒体服务，并把结果写入方案内容与素材记录。"""
     if job.kind == GenerationJobKind.MAIN_IMAGE_ASSET:
-        asset = generate_main_image_asset(creative_plan)
+        if get_settings().image_provider == "jimeng":
+            asset = generate_main_image_asset(creative_plan)
+        if get_settings().image_provider == "qwen":
+            asset = generate_main_image_asset_by_qwen(creative_plan)
         _append_generated_asset(creative_plan, "generated_images", asset)
         create_generated_asset(db, creative_plan, "image", asset, job.id)
         return asset
@@ -192,3 +197,40 @@ def _mark_running(job: GenerationJob, worker_id: str) -> None:
         payload={"attempts": job.attempts},
         worker_id=worker_id,
     )
+
+def retry_generation_job_record(job: GenerationJob) -> None:
+    """清理上一次执行的痕迹，让同一个任务 ID 重新回到待执行状态。"""
+    # 保留任务 ID 与历史事件，页面与审计都能串起完整的生命周期。
+    job.status = GenerationJobStatus.PENDING
+    job.result = {}
+    job.error = None
+    job.locked_at = None
+    job.locked_by = None
+    job.started_at = None
+    job.finished_at = None
+    job.next_run_at = datetime.now(UTC)
+    record_generation_job_event(
+        job,
+        "retry_requested",
+        message="用户请求重试生成任务。",
+        payload={"next_run_at": job.next_run_at.isoformat()},
+    )
+
+
+def cancel_generation_job_record(job: GenerationJob, *, reason: str | None = None) -> bool:
+    """取消尚未结束的任务，返回是否取消成功。"""
+    if job.status not in {GenerationJobStatus.PENDING, GenerationJobStatus.RUNNING}:
+        return False
+    job.status = GenerationJobStatus.CANCELLED
+    job.error = reason or "任务已取消。"
+    job.locked_at = None
+    job.locked_by = None
+    job.next_run_at = None
+    job.finished_at = datetime.now(UTC)
+    record_generation_job_event(
+        job,
+        "cancelled",
+        message=job.error,
+        payload={"reason": reason or "user_cancelled"},
+    )
+    return True

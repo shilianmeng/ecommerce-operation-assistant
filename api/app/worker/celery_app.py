@@ -13,7 +13,7 @@ celery_app = Celery(
 )
 
 celery_app.conf.update(
-    task_default_queue=settings.celery_task_default_queue,  # "generation"
+    task_default_queue=settings.celery_task_default_queue,  # 设置celery的默认队列  "generation"
     task_routes={
         "generation.*": {"queue": settings.celery_task_default_queue},  # "generation"
     },
@@ -22,3 +22,5 @@ celery_app.conf.update(
     task_reject_on_worker_lost=True,
     worker_prefetch_multiplier=1,
 )
+
+# uv run celery -A app.worker.celery_app:celery_app worker --loglevel=info --pool=solo -Q generation

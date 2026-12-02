@@ -58,6 +58,58 @@ class Settings(BaseSettings):
     video_poll_interval_seconds: int = Field(default=10, alias="VIDEO_POLL_INTERVAL_SECONDS")
     video_poll_max_attempts: int = Field(default=36, alias="VIDEO_POLL_MAX_ATTEMPTS")
 
+    # 千问文生图（DashScope 异步调用）独立配置，避免与即梦图片配置互相覆盖。
+    qwen_image_base_url: str = Field(
+        default="https://dashscope.aliyuncs.com/api/v1",
+        alias="QWEN_IMAGE_BASE_URL",
+    )
+    qwen_image_api_key: str | None = Field(default=None, alias="QWEN_IMAGE_API_KEY")
+    qwen_image_model: str = Field(default="qwen-image-3.0", alias="QWEN_IMAGE_MODEL")
+    qwen_image_size: str = Field(default="1024*1024", alias="QWEN_IMAGE_SIZE")
+    qwen_image_workspace_id: str | None = Field(default=None, alias="QWEN_IMAGE_WORKSPACE_ID")
+    qwen_image_n: int = Field(default=1, alias="QWEN_IMAGE_N")
+    qwen_image_prompt_extend: bool = Field(default=True, alias="QWEN_IMAGE_PROMPT_EXTEND")
+    qwen_image_watermark: bool = Field(default=False, alias="QWEN_IMAGE_WATERMARK")
+    qwen_image_negative_prompt: str | None = Field(
+        default=None,
+        alias="QWEN_IMAGE_NEGATIVE_PROMPT",
+    )
+    qwen_image_poll_interval_seconds: int = Field(
+        default=10,
+        alias="QWEN_IMAGE_POLL_INTERVAL_SECONDS",
+    )
+    qwen_image_poll_max_attempts: int = Field(
+        default=60,
+        alias="QWEN_IMAGE_POLL_MAX_ATTEMPTS",
+    )
+
+    # 万相3.0 文生视频（DashScope 异步调用）独立配置，避免与即梦视频配置互相覆盖。
+    wan_video_base_url: str = Field(
+        default="https://dashscope.aliyuncs.com/api/v1",
+        alias="WAN_VIDEO_BASE_URL",
+    )
+    wan_video_api_key: str | None = Field(default=None, alias="WAN_VIDEO_API_KEY")
+    wan_video_model: str = Field(default="wan3.0-video-prime", alias="WAN_VIDEO_MODEL")
+    wan_video_resolution: str = Field(default="720P", alias="WAN_VIDEO_RESOLUTION")
+    wan_video_ratio: str = Field(default="16:9", alias="WAN_VIDEO_RATIO")
+    wan_video_duration: int = Field(default=5, alias="WAN_VIDEO_DURATION")
+    wan_video_audio: bool = Field(default=True, alias="WAN_VIDEO_AUDIO")
+    wan_video_prompt_extend: bool = Field(default=True, alias="WAN_VIDEO_PROMPT_EXTEND")
+    wan_video_watermark: bool = Field(default=False, alias="WAN_VIDEO_WATERMARK")
+    wan_video_seed: int = Field(default=-1, alias="WAN_VIDEO_SEED")
+    wan_video_workspace_id: str | None = Field(default=None, alias="WAN_VIDEO_WORKSPACE_ID")
+    wan_video_poll_interval_seconds: int = Field(
+        default=15,
+        alias="WAN_VIDEO_POLL_INTERVAL_SECONDS",
+    )
+    wan_video_poll_max_attempts: int = Field(
+        default=60,
+        alias="WAN_VIDEO_POLL_MAX_ATTEMPTS",
+    )
+
+
+
+
     # 读取本地 .env 文件覆盖当前对象中的变量值
     model_config = SettingsConfigDict(env_file=API_DIR / ".env", env_file_encoding="utf-8", extra="ignore")
 

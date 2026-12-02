@@ -74,10 +74,8 @@ def _post_chat_completion(
         "temperature": temperature,
         "stream": False,
     }
-    # if (settings.llm_model or "").startswith("deepseek"):
-    #     payload["thinking"] = {"type": "disabled"}
-    print(payload)
-    print(url)
+    if (settings.llm_model or "").startswith("deepseek"):
+        payload["thinking"] = {"type": "disabled"}
     try:
         with httpx.Client(timeout=60) as client:
             response = client.post(
