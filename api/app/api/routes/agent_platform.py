@@ -56,6 +56,7 @@ from app.services.agent_tasks import (
     decide_agent_approval,
     revoke_agent_memory,
 )
+from app.services.outbox import kick_outbox_dispatcher
 # from app.services.outbox import kick_outbox_dispatcher
 from app.services.workspaces import WorkspaceAccess, list_user_workspaces
 
@@ -210,6 +211,7 @@ def create_task(
     """
     _require_path_workspace(workspace_id, access)
     try:
+        # 1.创建平台工作流任务
         task, _run, _event = create_agent_task(
             db,
             workspace_id=workspace_id,
@@ -223,11 +225,13 @@ def create_task(
     except AgentTaskStateError as exc:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
-    # try:
-    #     kick_outbox_dispatcher()
-    # except Exception:
-    #     # Outbox 已与 Task 同事务提交，瞬时队列故障由 maintenance worker 后续重投。
-    #     pass
+
+    try:
+        # 2.催投
+        kick_outbox_dispatcher()
+    except Exception:
+        # Outbox 已与 Task 同事务提交，瞬时队列故障由 maintenance worker 后续重投。
+        pass
     db.refresh(task)
     return task
 
@@ -330,8 +334,13 @@ def decide_approval(
     db: SessionDep,
     access: WorkspaceEditDep,
 ) -> AgentApproval:
-    """处理处理决策审批接口；完成身份、Workspace、资源归属和输入校验后返回结构化结果。"""
-    # 先完成认证、Workspace 与资源归属校验，再进入会产生副作用的服务调用。
+    """审批任务"""
+    print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+    print(f"approval_id:{approval_id}")
+    print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+    print(payload.decision) # approve  reject
+    print(payload.decision_payload)
+    print("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
     _require_path_workspace(workspace_id, access)
     approval = db.scalar(
         select(AgentApproval)
@@ -359,11 +368,11 @@ def decide_approval(
     except AgentTaskStateError as exc:
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
-    # if event is not None:
-    #     try:
-    #         kick_outbox_dispatcher()
-    #     except Exception:
-    #         pass
+    if event is not None:
+        try:
+            kick_outbox_dispatcher()
+        except Exception:
+            pass
     db.refresh(approval)
     return approval
 

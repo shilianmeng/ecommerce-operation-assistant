@@ -206,6 +206,7 @@ def decide_agent_approval(
         or run.task_id != task.id
     ):
         raise AgentTaskStateError("Approval target is outside current Workspace")
+
     if approval.expires_at is not None and _is_due(approval.expires_at, now):
         approval.status = AgentApprovalStatus.EXPIRED
         approval.decided_at = now
@@ -247,7 +248,7 @@ def decide_agent_approval(
             )
         )
         return None
-
+    # 审批有效且 approve / edit_and_approve
     task.status = AgentTaskStatus.QUEUED
     run.status = AgentRunStatus.RESUME_QUEUED
     db.add(
@@ -259,8 +260,22 @@ def decide_agent_approval(
         )
     )
     # resume_payload = {"decision": "approve", **redact_snapshot(decision_payload)}
+    # 如果前端提交的有标记后的载荷数据，则将 resume_decision 修改为 edit_and_approve
+    # 如果没有标记后的载荷数据，则将 resume_decision 为 approve
     resume_decision = "edit_and_approve" if decision_payload.get("edited_output") else decision
     resume_payload = {"decision": resume_decision, **redact_snapshot(decision_payload)}
+    # resume_payload = {
+    #    decision："reject"
+    # }
+
+    # resume_payload = {
+    #    decision："approve",
+    # }
+
+    #  resume_payload = {
+    #      decision："edit_and_approve",
+    #      decision_payload: {.....}
+    #  }
     return _enqueue_run_event(db, run=run, resume_payload=resume_payload, suffix=f"approval-{approval.id}")
 
 # 存储agent记录

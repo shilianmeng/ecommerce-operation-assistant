@@ -79,8 +79,8 @@ def run_registered_agent_workflow(
         workflow_key = db.scalar(select(AgentRun.workflow_key).where(AgentRun.id == run_id))
     # 1.3 如果workflow_key == “product_diagnosis_optimization”则直接执行
     if workflow_key == "product_diagnosis_optimization":
-        # from app.services.agent_runs import run_agent_workflow
-        # run_agent_workflow(run_id, resume_payload, lease_owner=lease_owner)
+        from app.services.agent_runs import run_agent_workflow
+        run_agent_workflow(run_id, resume_payload, lease_owner=lease_owner)
         return
 
     # 1.4 如果是其他工作流，则留在此函数处理，首先进行AgentRun签约
@@ -893,3 +893,66 @@ def _inventory_risks(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             )
     return risks
 
+def mark_registered_workflow_error(
+    run_id: int,
+    error: Exception,
+    *,
+    will_retry: bool,
+    lease_owner: str | None = None,
+) -> bool:
+    """标记已注册工作流错误"""
+    with SessionLocal() as db:
+        run = db.get(AgentRun, run_id)
+        if run is None or run.status in {
+            AgentRunStatus.COMPLETED,
+            AgentRunStatus.REJECTED,
+            AgentRunStatus.CANCELLED,
+        }:
+            return False
+        if lease_owner is not None and run.lease_owner != lease_owner:
+            return False
+        task = db.get(AgentTask, run.task_id) if run.task_id else None
+        if run.cancel_requested_at is not None:
+            now = datetime.now(UTC)
+            run.status = AgentRunStatus.CANCELLED
+            run.finished_at = now
+            run.lease_owner = None
+            run.lease_expires_at = None
+            if task is not None:
+                task.status = AgentTaskStatus.CANCELLED
+                task.finished_at = now
+            db.commit()
+            return False
+        if task is not None and not _task_requester_has_active_access(db, task):
+            now = datetime.now(UTC)
+            run.status = AgentRunStatus.CANCELLED
+            run.error = "Task requester no longer has active Workspace access"
+            run.finished_at = now
+            run.lease_owner = None
+            run.lease_expires_at = None
+            task.status = AgentTaskStatus.CANCELLED
+            task.error = run.error
+            task.finished_at = now
+            db.commit()
+            return False
+        run.status = AgentRunStatus.QUEUED if will_retry else AgentRunStatus.FAILED
+        run.lease_owner = None
+        run.lease_expires_at = None
+        run.error = str(error)[:2000]
+        if task is not None:
+            task.status = AgentTaskStatus.QUEUED if will_retry else AgentTaskStatus.FAILED
+            task.error = run.error
+            if not will_retry:
+                task.finished_at = datetime.now(UTC)
+        if not will_retry:
+            run.finished_at = datetime.now(UTC)
+        db.add(
+            AgentRunEvent(
+                run_id=run.id,
+                event_type="task_retry" if will_retry else "task_failed",
+                status=run.status.value,
+                message=run.error,
+            )
+        )
+        db.commit()
+        return will_retry
