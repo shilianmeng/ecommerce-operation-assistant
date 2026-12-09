@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AgentApiError, getAgentApprovals, getStoreInventorySummary } from "@/lib/api";
-import { getActiveWorkspaceId } from "@/lib/session";
+import { resolveWorkspaceId } from "@/lib/workspace";
 import type { Product, Store } from "@/types";
 
 type PendingLink = { label: string; href: string };
@@ -104,9 +104,9 @@ async function LowStockCard({ stores }: { stores: Store[] }) {
   );
 }
 
-/** 待审批：读现有 Agent 审批接口；没有当前 Workspace 时引导去 Agent 中心选择。 */
+/** 待审批：读现有 Agent 审批接口；没有可访问的 Workspace 时引导去 Agent 中心。 */
 async function ApprovalCard() {
-  const workspaceId = await getActiveWorkspaceId();
+  const workspaceId = await resolveWorkspaceId();
   if (!workspaceId) {
     return (
       <PendingCard

@@ -12,11 +12,6 @@ export type ShellUser = {
   canEdit: boolean;
 } | null;
 
-export type ShellTaskBadge = {
-  active: number;
-  awaitingApproval: number;
-} | null;
-
 /** 不套外框的页面：登录页保持独立全屏。 */
 const BARE_PATHS = ["/login"];
 
@@ -27,7 +22,8 @@ export function AppShell({
   children,
 }: {
   user: ShellUser;
-  taskBadge: ShellTaskBadge;
+  /** 后台任务角标（服务端组件，外层包 Suspense 独立加载，不挡页面）。 */
+  taskBadge: React.ReactNode;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -87,7 +83,7 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2">
-            {taskBadge ? <TaskBadge badge={taskBadge} /> : null}
+            {taskBadge}
             {user ? (
               <form action="/logout" method="post" className="flex items-center gap-2">
                 <span className="hidden h-9 items-center rounded-md px-2 text-sm text-slate-600 sm:inline-flex">
@@ -118,25 +114,6 @@ function Brand({ compact = false }: { compact?: boolean }) {
         <ShoppingBag className="h-4 w-4" aria-hidden="true" />
       </span>
       {compact ? null : <span className="text-sm font-semibold text-slate-950">电商运营助手</span>}
-    </Link>
-  );
-}
-
-/** 后台任务角标：汇总当前 Workspace 的 Agent 任务（进行中 / 待审批），点开进入 Agent 中心任务区。 */
-function TaskBadge({ badge }: { badge: NonNullable<ShellTaskBadge> }) {
-  const total = badge.active + badge.awaitingApproval;
-  return (
-    <Link
-      href="/agent#task-center"
-      className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-      title="后台任务"
-    >
-      <span className="hidden sm:inline">后台任务</span>
-      {total === 0 ? <span className="text-slate-400">无</span> : null}
-      {badge.active > 0 ? <span className="rounded bg-sky-50 px-1.5 py-0.5 text-sky-700">进行中 {badge.active}</span> : null}
-      {badge.awaitingApproval > 0 ? (
-        <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-800">待审批 {badge.awaitingApproval}</span>
-      ) : null}
     </Link>
   );
 }

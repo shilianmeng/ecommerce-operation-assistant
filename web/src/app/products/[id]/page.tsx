@@ -145,7 +145,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
   const drawer = resolvedSearchParams?.drawer;
   // 抽屉只由 URL 打开：点按钮带 ?drawer=，或原路由带回的 failed 参数；成功重定向不带这些参数，抽屉不会再弹出。
   const editDrawerOpen = canEdit && activeTab === "overview" && (drawer === "edit" || resolvedSearchParams?.product === "failed");
-  const skuDrawerOpen = canEdit && activeTab === "overview" && drawer === "sku";
+  const skuDrawerOpen = canEdit && activeTab === "overview" && (drawer === "sku" || resolvedSearchParams?.sku === "failed");
   const competitorUrlDrawerOpen =
     canEdit && activeTab === "overview" && (drawer === "competitor-url" || resolvedSearchParams?.competitor_import === "failed");
   const competitorDrawerOpen = canEdit && activeTab === "overview" && (drawer === "competitor" || resolvedSearchParams?.competitor === "failed");
@@ -1346,7 +1346,8 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
         error={resolvedSearchParams?.product === "failed" ? "商品信息保存失败，请检查必填项和价格格式。" : null}>
         <ProductEditForm product={product} canEdit={canEdit} />
       </Drawer>
-      <Drawer open={skuDrawerOpen} title="新建 SKU" description="补齐规格、库存和预警线" closeHref={overviewHref}>
+      <Drawer open={skuDrawerOpen} title="新建 SKU" description="补齐规格、库存和预警线" closeHref={overviewHref}
+        error={resolvedSearchParams?.sku === "failed" ? "SKU 没有创建成功，请检查编码是否重复、价格和库存格式。" : null}>
         <SkuCreateForm productId={product.id} canEdit={canEdit} />
       </Drawer>
       <Drawer open={competitorUrlDrawerOpen} title="链接解析竞品" description="提交公开商品页，后台解析标题、价格、主图和卖点关键词" closeHref={overviewHref}
