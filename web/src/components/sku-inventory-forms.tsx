@@ -195,7 +195,7 @@ export function SkuInventoryPanel({
       {skuStatus === "updated" ? (
         <p className="mt-3 text-xs font-medium text-emerald-700">SKU 已更新。</p>
       ) : null}
-      {skuStatus === "failed" || inventoryStatus === "failed" ? (
+      {inventoryStatus === "failed" ? (
         <p className="mt-3 text-xs font-medium text-rose-700">库存操作失败，请检查数量和权限。</p>
       ) : null}
       {inventoryStatus === "updated" ? (
