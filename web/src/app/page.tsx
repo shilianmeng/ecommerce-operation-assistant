@@ -61,7 +61,9 @@ export default async function Home({ searchParams }: HomeProps) {
         {query.store === "created" ? <Notice tone="success">店铺已创建，可以在「店铺」页查看，或继续新建商品绑定到它。</Notice> : null}
         {query.create === "created" ? <Notice tone="success">商品已创建，已出现在下方商品池里。</Notice> : null}
         {query.demo === "created" ? <Notice tone="success">演示数据已准备好。</Notice> : null}
-        {query.demo === "failed" ? <Notice tone="error">演示数据创建失败，请确认当前账号有编辑权限。</Notice> : null}
+        {query.demo === "unavailable" ? <Notice tone="warning">演示数据功能后端还没有接入，请用「新建店铺」「新建商品」或导入中心准备数据。</Notice> : null}
+        {query.demo === "forbidden" ? <Notice tone="error">演示数据创建失败，请确认已登录且当前账号有编辑权限。</Notice> : null}
+        {query.demo === "failed" ? <Notice tone="error">演示数据创建失败，请稍后重试。</Notice> : null}
         {!canEdit ? <Notice tone="warning">当前账号为只读权限，只能查看数据，不能创建或导入。</Notice> : null}
       </div>
 

@@ -11,6 +11,9 @@ export async function POST() {
   });
 
   if (!response.ok) {
+    // 按状态码区分原因：501 是后端尚未接入演示数据，401/403 才是登录或权限问题。
+    if (response.status === 501) redirect("/?demo=unavailable");
+    if (response.status === 401 || response.status === 403) redirect("/?demo=forbidden");
     redirect("/?demo=failed");
   }
 

@@ -17,6 +17,15 @@ DEFAULT_MAX_ATTEMPTS = 3
 # 默认运行超时阈值，超过后由调度器回收
 DEFAULT_RUNNING_TIMEOUT_MINUTES = 30
 
+
+def _due_now() -> datetime:
+    """返回去掉微秒的当前时间，作为“立即执行”的 next_run_at。
+
+    MySQL DATETIME 默认只存到秒，写入时会把微秒四舍五入；
+    若进位到下一秒，紧接着的执行会认为任务“还没到期”而直接返回，任务就一直卡在排队。
+    """
+    return datetime.now(UTC).replace(microsecond=0)
+
 def enqueue_generation_job(
     db: Session,
     product_id: int,
@@ -33,7 +42,7 @@ def enqueue_generation_job(
         result={},
         attempts=0,
         max_attempts=max_attempts,
-        next_run_at=datetime.now(UTC),
+        next_run_at=_due_now(),
     )
     db.add(job)
     # 任务创建完成之后，生成一条任务事件记录
@@ -208,7 +217,7 @@ def retry_generation_job_record(job: GenerationJob) -> None:
     job.locked_by = None
     job.started_at = None
     job.finished_at = None
-    job.next_run_at = datetime.now(UTC)
+    job.next_run_at = _due_now()
     record_generation_job_event(
         job,
         "retry_requested",

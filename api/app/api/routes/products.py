@@ -213,6 +213,15 @@ def get_sku_or_404(db: Session, product_id: int, sku_id: int) -> ProductSku:
     return sku
 
 
+def ensure_sku_code_available(db: Session, product_id: int, sku_code: str, exclude_sku_id: int | None = None) -> None:
+    """同一商品下 SKU 编码不能重复；重复时返回 409，避免库存与平台映射落到两条记录上。"""
+    query = select(ProductSku.id).where(ProductSku.product_id == product_id, ProductSku.sku_code == sku_code)
+    if exclude_sku_id is not None:
+        query = query.where(ProductSku.id != exclude_sku_id)
+    if db.scalar(query.limit(1)) is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="SKU code already exists for this product")
+
+
 def resolve_promotion_tracking_code(
     db: Session,
     product_id: int,
@@ -361,6 +370,7 @@ def create_product_sku(
         mode="json",
         exclude={"initial_quantity", "warning_threshold", "location"},
     )
+    ensure_sku_code_available(db, product_id, sku_payload["sku_code"])
     sku = ProductSku(product_id=product_id, **sku_payload)
     db.add(sku)
     db.flush()
@@ -391,6 +401,8 @@ def update_product_sku(
     # 先完成认证、Workspace 与资源归属校验，再进入会产生副作用的服务调用。
     sku = get_sku_or_404(db, product_id, sku_id)
     data = payload.model_dump(exclude_unset=True, mode="json")
+    if data.get("sku_code") and data["sku_code"] != sku.sku_code:
+        ensure_sku_code_available(db, product_id, data["sku_code"], exclude_sku_id=sku.id)
     for field in ["sku_code", "name", "attributes", "price", "cost", "status"]:
         if field in data:
             setattr(sku, field, data[field])
