@@ -39,7 +39,8 @@ export async function POST(request: Request, context: RouteContext) {
   });
 
   if (!response.ok) {
-    redirect(`/products/${id}?tab=overview&sku=failed`);
+    // 编辑失败单独标记，带上 SKU id：商品页据此展开这条 SKU 的编辑区并回填，不去打开「新建 SKU」抽屉。
+    redirect(`/products/${id}?tab=overview&sku=update_failed&sku_id=${skuId}`);
   }
 
   redirect(`/products/${id}?tab=overview&sku=updated`);

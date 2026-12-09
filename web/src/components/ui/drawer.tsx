@@ -11,7 +11,7 @@ const FOCUSABLE =
 /** 不回填的字段：文件无法回填，密码不落 sessionStorage。 */
 const SKIP_INPUT_TYPES = new Set(["file", "password", "hidden", "submit", "button", "reset"]);
 
-type SavedForms = Array<Array<[string, string, boolean]>>;
+export type SavedForms = Array<Array<[string, string, boolean]>>;
 
 /**
  * 右侧抽屉：开关由 URL 参数驱动，不依赖客户端状态。
@@ -177,7 +177,7 @@ function fieldsOf(form: HTMLFormElement) {
 }
 
 /** 按「表单序号 + 字段顺序」记录每个字段的值（勾选框记 checked）。 */
-function collectForms(panel: HTMLElement): SavedForms {
+export function collectForms(panel: HTMLElement): SavedForms {
   return Array.from(panel.querySelectorAll("form")).map((form) =>
     fieldsOf(form).map((el): [string, string, boolean] => [
       el.name,
@@ -187,7 +187,7 @@ function collectForms(panel: HTMLElement): SavedForms {
   );
 }
 
-function restoreForms(panel: HTMLElement, saved: SavedForms) {
+export function restoreForms(panel: HTMLElement, saved: SavedForms) {
   Array.from(panel.querySelectorAll("form")).forEach((form, formIndex) => {
     const entries = saved[formIndex];
     if (!entries) return;
@@ -203,7 +203,7 @@ function restoreForms(panel: HTMLElement, saved: SavedForms) {
   });
 }
 
-function safeStorage<T>(fn: () => T): T | null {
+export function safeStorage<T>(fn: () => T): T | null {
   try {
     return fn();
   } catch {

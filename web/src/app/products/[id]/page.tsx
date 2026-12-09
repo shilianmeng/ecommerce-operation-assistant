@@ -87,6 +87,7 @@ type ProductDetailPageProps = {
     mapping?: string;
     performance?: string;
     sku?: string;
+    sku_id?: string;
     tab?: string;
   }>;
 };
@@ -213,6 +214,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
               productId={product.id}
               skus={product.skus ?? []}
               skuStatus={resolvedSearchParams?.sku}
+              failedSkuId={resolvedSearchParams?.sku === "update_failed" ? Number(resolvedSearchParams?.sku_id) : undefined}
               inventoryStatus={resolvedSearchParams?.inventory}
               canEdit={canEdit}
             />

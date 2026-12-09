@@ -1,5 +1,6 @@
 import { Boxes, Plus } from "lucide-react";
 
+import { FormDraftKeeper } from "@/components/ui/form-draft-keeper";
 import type { ProductSku } from "@/types";
 
 /** 渲染 SkuCreateForm 组件，集中展示SKU创建表单所需的数据、状态和操作入口。 */
@@ -166,11 +167,13 @@ export function SkuInventoryPanel({
   skus,
   skuStatus,
   inventoryStatus,
+  failedSkuId,
   canEdit = true,
 }: {
   productId: number;
   skus: ProductSku[];
   skuStatus?: string;
+  failedSkuId?: number;
   inventoryStatus?: string;
   canEdit?: boolean;
 }) {
@@ -232,10 +235,20 @@ export function SkuInventoryPanel({
                 {canEdit ? (
                   <>
                     <InventoryMovementForm productId={productId} sku={sku} />
-                    <details className="mt-3 rounded-md border border-slate-200 bg-white px-3 py-2">
+                    <details
+                      open={sku.id === failedSkuId || undefined}
+                      className="mt-3 rounded-md border border-slate-200 bg-white px-3 py-2"
+                    >
                       <summary className="cursor-pointer text-xs font-medium text-slate-700">编辑 SKU / 盘点</summary>
+                      {sku.id === failedSkuId ? (
+                        <p role="alert" className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                          失败：SKU 没有保存成功，请检查编码是否重复、价格格式。下面保留了你刚才填的内容。
+                        </p>
+                      ) : null}
                       <div className="mt-3 grid gap-3 xl:grid-cols-2">
-                        <SkuUpdateForm productId={productId} sku={sku} />
+                        <FormDraftKeeper storageKey={`sku-update:${productId}:${sku.id}`} restore={sku.id === failedSkuId}>
+                          <SkuUpdateForm productId={productId} sku={sku} />
+                        </FormDraftKeeper>
                         <StocktakeForm productId={productId} sku={sku} />
                       </div>
                     </details>
