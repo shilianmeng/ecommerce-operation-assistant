@@ -1,4 +1,4 @@
-﻿import { redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { API_BASE_URL } from "@/lib/api";
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     redirect("/?create=failed");
   }
 
-  redirect("/");
+  redirect("/?create=created");
 }
 
 

@@ -7,14 +7,12 @@ import {
   ClipboardCheck,
   Clock3,
   DatabaseZap,
-  Home,
   Layers3,
   Play,
   ShieldCheck,
   Sparkles,
   XCircle,
 } from "lucide-react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AgentTaskAutoRefresh } from "@/components/agent-task-auto-refresh";
@@ -106,19 +104,13 @@ export default async function AgentCenter({ searchParams }: AgentCenterProps) {
   const activeCount = tasks.filter((task) => ["queued", "running"].includes(task.status)).length;
 
   return (
-    <main className="min-h-screen bg-[#f6f8fb] px-5 py-6 text-slate-950 lg:px-8">
+    <main className="px-4 py-6 text-slate-950 lg:px-6">
       <AgentTaskAutoRefresh active={activeCount > 0} />
       <div className="mx-auto flex max-w-7xl flex-col gap-6">
-        <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-center lg:justify-between">
+        <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <div className="flex items-center gap-2 text-sm font-medium text-cyan-700">
-              <Bot className="h-4 w-4" aria-hidden="true" />
-              Ecommerce Operations Agent
-            </div>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">统一运营 Agent 中心</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-              由一个协调 Agent 选择受控工作流，八个专业 Agent 在 Harness 约束下协作；业务结果仍回到可编辑工作台。
-            </p>
+            <h1 className="text-xl font-semibold text-slate-950">Agent 中心</h1>
+            <p className="mt-1 text-sm text-slate-500">先处理待审批，再看任务进度；新目标在下方「给 Agent 下目标」里提交。</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {workspaces.length > 1 ? (
@@ -140,11 +132,7 @@ export default async function AgentCenter({ searchParams }: AgentCenterProps) {
                 </button>
               </form>
             ) : null}
-            <Link href="/" className="inline-flex h-9 items-center gap-2 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">
-              <Home className="h-4 w-4" aria-hidden="true" />
-              业务工作台
-            </Link>
-            <span className="inline-flex h-9 items-center rounded-md bg-slate-950 px-3 text-sm font-medium text-white">
+            <span className="inline-flex h-9 items-center rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700">
               {currentUser?.display_name ?? "当前用户"} · {workspace.workspace.name}
             </span>
           </div>
@@ -160,14 +148,54 @@ export default async function AgentCenter({ searchParams }: AgentCenterProps) {
         </section>
 
         <nav className="flex flex-wrap gap-2 rounded-md border border-slate-200 bg-white p-2 text-sm">
-          <a href="#agent-entry" className="rounded-md px-3 py-2 font-medium hover:bg-slate-100">Agent 入口</a>
-          <a href="#task-center" className="rounded-md px-3 py-2 font-medium hover:bg-slate-100">任务中心</a>
           <a href="#approval-inbox" className="rounded-md px-3 py-2 font-medium hover:bg-slate-100">审批收件箱</a>
+          <a href="#task-center" className="rounded-md px-3 py-2 font-medium hover:bg-slate-100">任务中心</a>
+          <a href="#agent-entry" className="rounded-md px-3 py-2 font-medium hover:bg-slate-100">给 Agent 下目标</a>
           <a href="#memory" className="rounded-md px-3 py-2 font-medium hover:bg-slate-100">结构化记忆</a>
-          <a href="#catalog" className="rounded-md px-3 py-2 font-medium hover:bg-slate-100">Agent 目录</a>
+          <a href="#catalog" className="rounded-md px-3 py-2 font-medium hover:bg-slate-100">帮助</a>
         </nav>
 
-        <section id="agent-entry" className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+        <section id="approval-inbox" className="scroll-mt-20 rounded-md border border-amber-200 bg-amber-50/40 p-5">
+          <div className="flex items-center gap-3"><ClipboardCheck className="h-5 w-5 text-amber-700" aria-hidden="true" /><div><h2 className="text-lg font-semibold">审批收件箱</h2><p className="mt-1 text-sm text-slate-600">R2/R3 副作用必须由策略层和数据库审批共同放行。</p></div></div>
+          <div className="mt-5 space-y-3">
+            {approvals.length === 0 ? <EmptyText text="当前没有待审批动作。" /> : approvals.map((approval) => (
+              <div key={approval.id} className="rounded-md border border-amber-200 bg-white p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium">任务 #{approval.task_id} · {approval.action_key}</p><p className="mt-1 text-xs text-slate-500">Run #{approval.run_id} · {formatDate(approval.created_at)}</p></div><span className={`w-fit rounded-md px-2 py-1 text-xs font-semibold ${riskTones[approval.risk_level]}`}>{approval.risk_level}</span></div>
+                <div className="mt-3"><JsonPanel title="审批内容" value={approval.request_payload} /></div>
+                {canEdit ? <div className="mt-4 flex flex-col gap-2"><ApprovalForm approvalId={approval.id} workspaceId={workspaceId} decision="approve" draftOutput={approval.request_payload.draft_output} /><ApprovalForm approvalId={approval.id} workspaceId={workspaceId} decision="reject" /></div> : null}
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section id="task-center" className="scroll-mt-20 rounded-md border border-slate-200 bg-white p-5">
+          <div className="flex items-center justify-between gap-4">
+            <div><h2 className="text-lg font-semibold">任务中心</h2><p className="mt-1 text-sm text-slate-500">Task 表达业务目标，Run 表达实际执行和重试。</p></div>
+            <Clock3 className="h-5 w-5 text-slate-400" aria-hidden="true" />
+          </div>
+          <div className="mt-5 space-y-3">
+            {tasks.length === 0 ? <EmptyText text="还没有 Agent Task。" /> : tasks.map((task) => (
+              <details key={task.id} className="rounded-md border border-slate-200 p-4">
+                <summary className="cursor-pointer list-none">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div><p className="font-medium">#{task.id} {task.title}</p><p className="mt-1 text-xs text-slate-500">{task.workflow_key} · v{task.workflow_version} · {formatDate(task.created_at)}</p></div>
+                    <div className="flex items-center gap-2"><span className={`rounded-md px-2 py-1 text-xs font-medium ${riskTones[task.risk_level]}`}>{task.risk_level}</span><span className={`rounded-md px-2 py-1 text-xs font-medium ${statusTones[task.status]}`}>{statusLabels[task.status]}</span></div>
+                  </div>
+                </summary>
+                <div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 lg:grid-cols-2">
+                  <JsonPanel title="上下文" value={task.context_scope} />
+                  <JsonPanel title="结果摘要" value={task.result_summary} />
+                </div>
+                {task.error ? <p className="mt-3 text-sm text-rose-700">{task.error}</p> : null}
+                {["queued", "running", "awaiting_approval"].includes(task.status) && canEdit ? (
+                  <form action={`/agent/tasks/${task.id}/cancel`} method="post" className="mt-3"><input type="hidden" name="workspace_id" value={workspaceId} /><button className="inline-flex h-8 items-center gap-2 rounded-md border border-rose-200 px-3 text-xs font-medium text-rose-700 hover:bg-rose-50"><XCircle className="h-3.5 w-3.5" aria-hidden="true" />取消任务</button></form>
+                ) : null}
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <section id="agent-entry" className="scroll-mt-20">
           <div className="rounded-md border border-slate-200 bg-white p-5">
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -191,28 +219,6 @@ export default async function AgentCenter({ searchParams }: AgentCenterProps) {
                 创建受控任务
               </button>
             </form>
-          </div>
-
-          <div className="rounded-md border border-slate-200 bg-slate-950 p-5 text-white">
-            <div className="flex items-center gap-2 text-sm font-medium text-cyan-300">
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Harness 边界
-            </div>
-            <h2 className="mt-3 text-xl font-semibold">不是把多个 Prompt 串在一起</h2>
-            <div className="mt-5 grid gap-3 text-sm text-slate-300 sm:grid-cols-2">
-              {[
-                ["身份与租户", "Workspace 强隔离"],
-                ["工具策略", "Agent allowlist + 风险分级"],
-                ["可靠执行", "Celery + Outbox + 幂等"],
-                ["状态恢复", "PostgreSQL Checkpoint"],
-                ["人工协作", "R2/R3 数据库审批"],
-                ["质量闭环", "事件、评测和版本追踪"],
-              ].map(([title, detail]) => (
-                <div key={title} className="rounded-md border border-slate-700 bg-slate-900 p-3">
-                  <p className="font-medium text-white">{title}</p>
-                  <p className="mt-1 text-xs text-slate-400">{detail}</p>
-                </div>
-              ))}
-            </div>
           </div>
         </section>
 
@@ -244,47 +250,7 @@ export default async function AgentCenter({ searchParams }: AgentCenterProps) {
           </div>
         </section>
 
-        <section id="task-center" className="rounded-md border border-slate-200 bg-white p-5">
-          <div className="flex items-center justify-between gap-4">
-            <div><h2 className="text-lg font-semibold">任务中心</h2><p className="mt-1 text-sm text-slate-500">Task 表达业务目标，Run 表达实际执行和重试。</p></div>
-            <Clock3 className="h-5 w-5 text-slate-400" aria-hidden="true" />
-          </div>
-          <div className="mt-5 space-y-3">
-            {tasks.length === 0 ? <EmptyText text="还没有 Agent Task。" /> : tasks.map((task) => (
-              <details key={task.id} className="rounded-md border border-slate-200 p-4">
-                <summary className="cursor-pointer list-none">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div><p className="font-medium">#{task.id} {task.title}</p><p className="mt-1 text-xs text-slate-500">{task.workflow_key} · v{task.workflow_version} · {formatDate(task.created_at)}</p></div>
-                    <div className="flex items-center gap-2"><span className={`rounded-md px-2 py-1 text-xs font-medium ${riskTones[task.risk_level]}`}>{task.risk_level}</span><span className={`rounded-md px-2 py-1 text-xs font-medium ${statusTones[task.status]}`}>{statusLabels[task.status]}</span></div>
-                  </div>
-                </summary>
-                <div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 lg:grid-cols-2">
-                  <JsonPanel title="上下文" value={task.context_scope} />
-                  <JsonPanel title="结果摘要" value={task.result_summary} />
-                </div>
-                {task.error ? <p className="mt-3 text-sm text-rose-700">{task.error}</p> : null}
-                {["queued", "running", "awaiting_approval"].includes(task.status) && canEdit ? (
-                  <form action={`/agent/tasks/${task.id}/cancel`} method="post" className="mt-3"><input type="hidden" name="workspace_id" value={workspaceId} /><button className="inline-flex h-8 items-center gap-2 rounded-md border border-rose-200 px-3 text-xs font-medium text-rose-700 hover:bg-rose-50"><XCircle className="h-3.5 w-3.5" aria-hidden="true" />取消任务</button></form>
-                ) : null}
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <section id="approval-inbox" className="rounded-md border border-amber-200 bg-amber-50/40 p-5">
-          <div className="flex items-center gap-3"><ClipboardCheck className="h-5 w-5 text-amber-700" aria-hidden="true" /><div><h2 className="text-lg font-semibold">审批收件箱</h2><p className="mt-1 text-sm text-slate-600">R2/R3 副作用必须由策略层和数据库审批共同放行。</p></div></div>
-          <div className="mt-5 space-y-3">
-            {approvals.length === 0 ? <EmptyText text="当前没有待审批动作。" /> : approvals.map((approval) => (
-              <div key={approval.id} className="rounded-md border border-amber-200 bg-white p-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-medium">任务 #{approval.task_id} · {approval.action_key}</p><p className="mt-1 text-xs text-slate-500">Run #{approval.run_id} · {formatDate(approval.created_at)}</p></div><span className={`w-fit rounded-md px-2 py-1 text-xs font-semibold ${riskTones[approval.risk_level]}`}>{approval.risk_level}</span></div>
-                <div className="mt-3"><JsonPanel title="审批内容" value={approval.request_payload} /></div>
-                {canEdit ? <div className="mt-4 flex flex-col gap-2"><ApprovalForm approvalId={approval.id} workspaceId={workspaceId} decision="approve" draftOutput={approval.request_payload.draft_output} /><ApprovalForm approvalId={approval.id} workspaceId={workspaceId} decision="reject" /></div> : null}
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section id="memory" className="grid gap-6 xl:grid-cols-[360px_1fr]">
+        <section id="memory" className="scroll-mt-20 grid gap-6 xl:grid-cols-[360px_1fr]">
           <div className="rounded-md border border-slate-200 bg-white p-5">
             <div className="flex items-center gap-2"><Brain className="h-5 w-5 text-violet-700" aria-hidden="true" /><h2 className="text-lg font-semibold">确认一条长期记忆</h2></div>
             <p className="mt-2 text-sm text-slate-500">只保存用户明确确认的结构化事实，不自动吸收全部聊天。</p>
@@ -305,13 +271,42 @@ export default async function AgentCenter({ searchParams }: AgentCenterProps) {
           </div>
         </section>
 
-        <section id="catalog" className="rounded-md border border-slate-200 bg-white p-5">
+        <details id="catalog" className="scroll-mt-20 rounded-md border border-slate-200 bg-white p-5">
+          <summary className="cursor-pointer text-sm font-semibold text-slate-700">帮助：Agent 是怎么工作的（技术说明）</summary>
+          <div className="mt-4 flex flex-col gap-6">
+            <p className="max-w-3xl text-sm leading-6 text-slate-600">
+              由一个协调 Agent 选择受控工作流，八个专业 Agent 在 Harness 约束下协作；业务结果仍回到可编辑工作台。
+            </p>
+          <div className="rounded-md border border-slate-200 bg-slate-950 p-5 text-white">
+            <div className="flex items-center gap-2 text-sm font-medium text-cyan-300">
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Harness 边界
+            </div>
+            <h2 className="mt-3 text-xl font-semibold">不是把多个 Prompt 串在一起</h2>
+            <div className="mt-5 grid gap-3 text-sm text-slate-300 sm:grid-cols-2">
+              {[
+                ["身份与租户", "Workspace 强隔离"],
+                ["工具策略", "Agent allowlist + 风险分级"],
+                ["可靠执行", "Celery + Outbox + 幂等"],
+                ["状态恢复", "PostgreSQL Checkpoint"],
+                ["人工协作", "R2/R3 数据库审批"],
+                ["质量闭环", "事件、评测和版本追踪"],
+              ].map(([title, detail]) => (
+                <div key={title} className="rounded-md border border-slate-700 bg-slate-900 p-3">
+                  <p className="font-medium text-white">{title}</p>
+                  <p className="mt-1 text-xs text-slate-400">{detail}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+            <div>
           <h2 className="text-lg font-semibold">内部专业 Agent 目录</h2>
           <p className="mt-1 text-sm text-slate-500">用户只与顶层 Agent 交互；专业 Agent 的版本和工具白名单可审计。</p>
           <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             {catalog?.agents.map((agent) => <div key={agent.key} className="rounded-md border border-slate-200 p-4"><p className="font-medium">{humanizeAgent(agent.key)}</p><p className="mt-1 text-xs text-cyan-700">v{agent.version}</p><p className="mt-3 text-sm leading-5 text-slate-500">{agent.description}</p><p className="mt-3 text-xs text-slate-400">{agent.tools.length} 个允许工具</p></div>)}
           </div>
-        </section>
+            </div>
+          </div>
+        </details>
       </div>
     </main>
   );
@@ -342,10 +337,10 @@ function JsonPanel({ title, value }: { title: string; value: Record<string, unkn
 function EmptyText({ text }: { text: string }) { return <div className="rounded-md border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500">{text}</div>; }
 
 /** 渲染 EmptyWorkspace 组件，集中展示空状态Workspace所需的数据、状态和操作入口。 */
-function EmptyWorkspace() { return <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6"><div className="max-w-lg rounded-md border border-slate-200 bg-white p-8 text-center"><Bot className="mx-auto h-8 w-8 text-slate-400" /><h1 className="mt-4 text-xl font-semibold">暂无可用 Workspace</h1><p className="mt-2 text-sm text-slate-500">请先运行数据库迁移并为当前用户创建 WorkspaceMembership。</p></div></main>; }
+function EmptyWorkspace() { return <main className="flex min-h-[60vh] items-center justify-center p-6"><div className="max-w-lg rounded-md border border-slate-200 bg-white p-8 text-center"><Bot className="mx-auto h-8 w-8 text-slate-400" /><h1 className="mt-4 text-xl font-semibold">暂无可用 Workspace</h1><p className="mt-2 text-sm text-slate-500">请先运行数据库迁移并为当前用户创建 WorkspaceMembership。</p></div></main>; }
 
 /** 渲染 AgentServiceError 组件，集中展示Agent服务错误所需的数据、状态和操作入口。 */
-function AgentServiceError() { return <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6"><div className="max-w-lg rounded-md border border-rose-200 bg-white p-8 text-center"><XCircle className="mx-auto h-8 w-8 text-rose-600" /><h1 className="mt-4 text-xl font-semibold">Agent 服务暂不可用</h1><p className="mt-2 text-sm text-slate-500">请求未被伪装为空数据，请检查 API、权限或基础设施状态后重试。</p></div></main>; }
+function AgentServiceError() { return <main className="flex min-h-[60vh] items-center justify-center p-6"><div className="max-w-lg rounded-md border border-rose-200 bg-white p-8 text-center"><XCircle className="mx-auto h-8 w-8 text-rose-600" /><h1 className="mt-4 text-xl font-semibold">Agent 服务暂不可用</h1><p className="mt-2 text-sm text-slate-500">请求未被伪装为空数据，请检查 API、权限或基础设施状态后重试。</p></div></main>; }
 
 /** 渲染 ResultBanner 组件，集中展示结果提示横幅所需的数据、状态和操作入口。 */
 function ResultBanner({ result }: { result: string }) {

@@ -1,10 +1,8 @@
 import {
-  ArrowLeft,
   ArrowRight,
   Brain,
   CheckCircle2,
   CircleDollarSign,
-  ClipboardList,
   ExternalLink,
   ImageIcon,
   LinkIcon,
@@ -29,6 +27,9 @@ import { ProductEditForm } from "@/components/product-edit-form";
 import { ReviewReportEditForm } from "@/components/review-report-edit-form";
 import { SkuCreateForm, SkuInventoryPanel } from "@/components/sku-inventory-forms";
 import { VideoScriptEditForm } from "@/components/video-script-edit-form";
+import { ProductStageHeader } from "@/components/product/product-stage-header";
+import { Drawer } from "@/components/ui/drawer";
+import { Notice } from "@/components/ui/notice";
 import { getAdExperimentDashboard, getAgentRuns, getCurrentUser, getProduct, getStores } from "@/lib/api";
 import { getAuthToken } from "@/lib/session";
 import type {
@@ -76,6 +77,8 @@ type ProductDetailPageProps = {
     experiment?: string;
     competitor?: string;
     competitor_import?: string;
+    drawer?: string;
+    product?: string;
     monitor?: string;
     count?: string;
     import?: string;
@@ -136,62 +139,32 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
   // canEdit 只控制前端写操作入口展示；真实鉴权仍由后端 API 权限依赖兜底。
   const canEdit = Boolean(currentUser?.permissions.can_edit);
 
+  const storeName = product.store_id ? stores.find((store) => store.id === product.store_id)?.name ?? null : null;
+  const activeJobCount = product.generation_jobs.filter((job) => ["pending", "running"].includes(job.status)).length;
+  const overviewHref = `/products/${product.id}?tab=overview`;
+  const drawer = resolvedSearchParams?.drawer;
+  // 抽屉只由 URL 打开：点按钮带 ?drawer=，或原路由带回的 failed 参数；成功重定向不带这些参数，抽屉不会再弹出。
+  const editDrawerOpen = canEdit && activeTab === "overview" && (drawer === "edit" || resolvedSearchParams?.product === "failed");
+  const skuDrawerOpen = canEdit && activeTab === "overview" && drawer === "sku";
+  const competitorUrlDrawerOpen =
+    canEdit && activeTab === "overview" && (drawer === "competitor-url" || resolvedSearchParams?.competitor_import === "failed");
+  const competitorDrawerOpen = canEdit && activeTab === "overview" && (drawer === "competitor" || resolvedSearchParams?.competitor === "failed");
+
   return (
-    <main className="min-h-screen bg-[#f7f8fb] px-5 py-6 text-slate-950 lg:px-8">
+    <div className="flex flex-col">
       <GenerationJobAutoRefresh active={hasActiveGenerationJobs} />
-      <div className="mx-auto flex max-w-7xl flex-col gap-6">
-        <header className="flex flex-col gap-4 border-b border-slate-200 pb-5">
-          <Link href="/" className="inline-flex w-fit items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-950">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            返回商品池
-          </Link>
-
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <p className="text-sm font-medium text-emerald-700">
-                {platformLabels[product.platform]} · {product.category ?? "未分类"}
-              </p>
-              <h1 className="mt-2 text-2xl font-semibold tracking-normal text-slate-950 sm:text-3xl">
-                {product.name}
-              </h1>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {product.selling_points.length === 0 ? (
-                  <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs text-slate-500">
-                    暂无卖点
-                  </span>
-                ) : (
-                  product.selling_points.map((point) => (
-                    <span key={point} className="rounded-md bg-emerald-50 px-2.5 py-1 text-xs text-emerald-700">
-                      {point}
-                    </span>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-3 sm:w-[480px]">
-              <div className="rounded-md border border-slate-200 bg-white px-4 py-3">
-                <p className="text-xs text-slate-500">售价</p>
-                <p className="mt-1 text-xl font-semibold">{product.price ? `¥${product.price}` : "-"}</p>
-              </div>
-              <div className="rounded-md border border-slate-200 bg-white px-4 py-3">
-                <p className="text-xs text-slate-500">竞品</p>
-                <p className="mt-1 text-xl font-semibold">{product.competitors.length}</p>
-              </div>
-              <div className="rounded-md border border-slate-200 bg-white px-4 py-3">
-                <p className="text-xs text-slate-500">素材</p>
-                <p className="mt-1 text-xl font-semibold">{product.creative_plans.length}</p>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        <ProductTabNav productId={product.id} activeTab={activeTab} />
-        <ProductWorkflowPanel steps={workflowSteps} />
+      <ProductStageHeader
+        productId={product.id}
+        name={product.name}
+        meta={`${platformLabels[product.platform]} · ${product.category ?? "未分类"} · ${product.price ? `¥${product.price}` : "未定价"} · 竞品 ${product.competitors.length} · 素材 ${product.creative_plans.length}`}
+        sellingPoints={product.selling_points}
+        activeTab={activeTab}
+        steps={workflowSteps}
+        activeJobCount={activeJobCount}
+      />
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 lg:px-6">
         {!canEdit ? (
-          <section className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            当前账号为只读权限，生成、保存、取消、重试和导入等写操作按钮已隐藏。
-          </section>
+          <Notice tone="warning">当前账号为只读权限，生成、保存、取消、重试和导入等写操作按钮已隐藏。</Notice>
         ) : null}
         <GenerationJobSummary
           activeTab={activeTab}
@@ -205,23 +178,37 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
         ) : null}
 
         {activeTab === "overview" ? (
-        <section className="grid gap-6 lg:grid-cols-[420px_1fr]">
-          <div className="grid gap-6">
-            <div className="rounded-md border border-slate-200 bg-white p-6">
-              <ProductEditForm product={product} canEdit={canEdit} />
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-base font-semibold text-slate-950">商品&竞品</h2>
+              <p className="mt-1 text-sm text-slate-500">商品资料、SKU 库存、平台映射和竞品样本</p>
             </div>
-            <div className="rounded-md border border-slate-200 bg-white p-6">
-              <SkuCreateForm productId={product.id} canEdit={canEdit} />
-            </div>
-            <div className="rounded-md border border-slate-200 bg-white p-6">
-              <CompetitorUrlImportForm productId={product.id} canEdit={canEdit} />
-            </div>
-            <div className="rounded-md border border-slate-200 bg-white p-6">
-              <CompetitorCreateForm productId={product.id} canEdit={canEdit} />
-            </div>
+            {canEdit ? (
+              <div className="flex flex-wrap gap-2">
+                <Link href={`${overviewHref}&drawer=competitor-url`} scroll={false} className="btn-primary">
+                  链接解析竞品
+                </Link>
+                <Link href={`${overviewHref}&drawer=competitor`} scroll={false} className="btn-secondary">
+                  手动添加竞品
+                </Link>
+                <Link href={`${overviewHref}&drawer=sku`} scroll={false} className="btn-secondary">
+                  新建 SKU
+                </Link>
+              </div>
+            ) : null}
           </div>
 
-          <div className="grid gap-6">
+          {resolvedSearchParams?.product === "saved" ? <Notice tone="success">商品信息已保存。</Notice> : null}
+
+          <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
+            <ProductInfoCard
+              product={product}
+              storeName={storeName}
+              editHref={canEdit ? `${overviewHref}&drawer=edit` : null}
+            />
+
+            <div className="grid min-w-0 gap-6">
             <SkuInventoryPanel
               productId={product.id}
               skus={product.skus ?? []}
@@ -229,6 +216,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
               inventoryStatus={resolvedSearchParams?.inventory}
               canEdit={canEdit}
             />
+            <div id="platform-mapping" className="scroll-mt-48">
             <PlatformMappingPanel
               productId={product.id}
               productPlatform={product.platform}
@@ -239,6 +227,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
               mappingStatus={resolvedSearchParams?.mapping}
               canEdit={canEdit}
             />
+            </div>
             <div className="rounded-md border border-slate-200 bg-white p-6">
             <CompetitorImportAlert
               competitorStatus={resolvedSearchParams?.competitor}
@@ -317,6 +306,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
               productId={product.id}
               canEdit={canEdit}
             />
+            </div>
             </div>
           </div>
         </section>
@@ -1351,45 +1341,29 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
         </section>
         ) : null}
       </div>
-    </main>
+
+      <Drawer open={editDrawerOpen} title="编辑商品信息" description="调整基础信息后，再重新生成诊断和素材方向" closeHref={overviewHref}
+        error={resolvedSearchParams?.product === "failed" ? "商品信息保存失败，请检查必填项和价格格式。" : null}>
+        <ProductEditForm product={product} canEdit={canEdit} />
+      </Drawer>
+      <Drawer open={skuDrawerOpen} title="新建 SKU" description="补齐规格、库存和预警线" closeHref={overviewHref}>
+        <SkuCreateForm productId={product.id} canEdit={canEdit} />
+      </Drawer>
+      <Drawer open={competitorUrlDrawerOpen} title="链接解析竞品" description="提交公开商品页，后台解析标题、价格、主图和卖点关键词" closeHref={overviewHref}
+        error={resolvedSearchParams?.competitor_import === "failed" ? "竞品链接解析失败。可换一个公开商品页，或改用手动添加。" : null}>
+        <CompetitorUrlImportForm productId={product.id} canEdit={canEdit} />
+      </Drawer>
+      <Drawer open={competitorDrawerOpen} title="手动添加竞品" description="先录入 3-10 个竞品，后面用于 AI 对比分析" closeHref={overviewHref}
+        error={resolvedSearchParams?.competitor === "failed" ? "竞品保存失败，请检查名称、链接和价格格式。" : null}>
+        <CompetitorCreateForm productId={product.id} canEdit={canEdit} />
+      </Drawer>
+    </div>
   );
 }
 
 /** resolve商品页签，从现有业务数据推导稳定的页面展示模型，不在渲染阶段修改源数据。 */
 function resolveProductTab(tab: string | undefined): ProductTabKey {
   return productTabs.some((item) => item.key === tab) ? (tab as ProductTabKey) : "overview";
-}
-
-/** 渲染 ProductTabNav 组件，集中展示商品页签nav所需的数据、状态和操作入口。 */
-function ProductTabNav({
-  productId,
-  activeTab,
-}: {
-  productId: number;
-  activeTab: ProductTabKey;
-}) {
-  return (
-    <nav className="overflow-x-auto border-b border-slate-200" aria-label="商品运营工作区">
-      <div className="flex min-w-max gap-1">
-        {productTabs.map((tab) => {
-          const isActive = tab.key === activeTab;
-          return (
-            <Link
-              key={tab.key}
-              href={`/products/${productId}?tab=${tab.key}`}
-              className={`inline-flex h-11 items-center border-b-2 px-4 text-sm font-medium transition ${
-                isActive
-                  ? "border-slate-950 text-slate-950"
-                  : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
-              }`}
-            >
-              {tab.label}
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
-  );
 }
 
 type ProductWorkflowStep = {
@@ -1400,56 +1374,68 @@ type ProductWorkflowStep = {
   hint: string;
 };
 
-/** 渲染 ProductWorkflowPanel 组件，集中展示商品工作流面板所需的数据、状态和操作入口。 */
-function ProductWorkflowPanel({
-  steps,
+/** 商品资料卡：基础页先看结果，编辑表单放到抽屉里。 */
+function ProductInfoCard({
+  product,
+  storeName,
+  editHref,
 }: {
-  steps: ProductWorkflowStep[];
+  product: ProductDetail;
+  storeName: string | null;
+  editHref: string | null;
 }) {
-  const nextStep = steps.find((step) => !step.done) ?? steps[steps.length - 1];
-
+  const rows: Array<{ label: string; value: string | null; missing?: string }> = [
+    { label: "店铺", value: storeName, missing: "未绑定" },
+    { label: "平台", value: platformLabels[product.platform] ?? product.platform },
+    { label: "类目", value: product.category },
+    { label: "售价", value: product.price ? `¥${product.price}` : null },
+    { label: "成本", value: product.cost ? `¥${product.cost}` : null },
+    { label: "目标人群", value: product.target_audience },
+    { label: "平台 ID", value: product.external_product_id, missing: "待补" },
+  ];
   return (
-    <section className="rounded-md border border-slate-200 bg-white p-4">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-cyan-700 text-white">
-            <ClipboardList className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="text-sm font-semibold text-slate-950">单品运营流程</h2>
-            <p className="mt-1 text-sm text-slate-500">{nextStep.done ? "当前商品已跑通主要闭环。" : `下一步：${nextStep.title}`}</p>
-          </div>
-        </div>
-        <Link
-          href={nextStep.href}
-          className="inline-flex h-9 w-fit items-center gap-2 rounded-md bg-slate-950 px-3 text-sm font-medium text-white hover:bg-slate-800"
-        >
-          {nextStep.done ? "查看复盘" : "继续处理"}
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      </div>
-
-      <div className="mt-4 grid gap-2 lg:grid-cols-4">
-        {steps.map((step) => (
-          <Link
-            key={step.key}
-            href={step.href}
-            className={`rounded-md border px-3 py-3 transition ${
-              step.done ? "border-emerald-100 bg-emerald-50" : "border-slate-200 bg-white hover:bg-slate-50"
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-medium text-slate-950">{step.title}</p>
-              {step.done ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-              ) : (
-                <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
-              )}
-            </div>
-            <p className="mt-2 text-xs leading-5 text-slate-500">{step.hint}</p>
+    <section className="h-fit rounded-md border border-slate-200 bg-white p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-semibold text-slate-950">商品资料</h3>
+        {editHref ? (
+          <Link href={editHref} scroll={false} className="btn-secondary">
+            编辑
           </Link>
-        ))}
+        ) : null}
       </div>
+      <dl className="mt-4 grid grid-cols-[72px_1fr] gap-x-3 gap-y-2 text-sm">
+        {rows.map((row) => (
+          <div key={row.label} className="contents">
+            <dt className="text-slate-500">{row.label}</dt>
+            <dd className={row.value ? "break-all text-slate-900" : row.missing ? "text-amber-800" : "text-slate-400"}>
+              {row.value ?? row.missing ?? "-"}
+            </dd>
+          </div>
+        ))}
+        <dt className="text-slate-500">卖点</dt>
+        <dd className="flex flex-wrap gap-1.5">
+          {product.selling_points.length === 0 ? (
+            <span className="text-amber-800">待补</span>
+          ) : (
+            product.selling_points.map((point) => (
+              <span key={point} className="rounded bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">
+                {point}
+              </span>
+            ))
+          )}
+        </dd>
+        <dt className="text-slate-500">商品链接</dt>
+        <dd className="min-w-0">
+          {product.product_url ? (
+            <a href={product.product_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sky-700 hover:text-sky-900">
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              打开
+            </a>
+          ) : (
+            <span className="text-slate-400">-</span>
+          )}
+        </dd>
+      </dl>
     </section>
   );
 }

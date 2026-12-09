@@ -61,17 +61,14 @@ export default async function StorePage({ params, searchParams }: StorePageProps
   const canEdit = Boolean(currentUser?.permissions.can_edit);
 
   return (
-    <main className="min-h-screen bg-[#f7f8fb] px-5 py-6 text-slate-950 lg:px-8">
+    <main className="px-4 py-6 text-slate-950 lg:px-6">
       <div className="mx-auto flex max-w-7xl flex-col gap-6">
-        <div>
-          <Link
-            href="/"
-            className="inline-flex h-9 items-center gap-2 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            返回工作台
+        <nav className="flex items-center gap-1 text-xs text-slate-500" aria-label="位置">
+          <Link href="/stores" className="inline-flex items-center gap-1 hover:text-slate-900">
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            店铺
           </Link>
-        </div>
+        </nav>
 
         <header className="rounded-md border border-slate-200 bg-white p-5">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
