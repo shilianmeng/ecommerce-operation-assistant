@@ -42,6 +42,5 @@ celery_app.conf.update(
     },
 )
 
-# uv run celery -A app.worker.celery_app:celery_app worker --loglevel=info --pool=solo -Q generation
-
 # uv run celery -A app.worker.celery_app:celery_app worker --loglevel=info --pool=solo -Q generation,maintenance,agent,agent.workflow
+# uv run celery -A app.worker.celery_app:celery_app beat --loglevel=info
