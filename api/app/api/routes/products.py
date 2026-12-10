@@ -839,6 +839,23 @@ def generate_creative_plan_video(
     return job
 
 
+@router.get("/{product_id}/generation-jobs/status")
+def list_generation_job_statuses(
+    product_id: int,
+    db: SessionDep,
+    _current_user: Annotated[User, Depends(require_view_permission)],
+) -> list[dict[str, int | str]]:
+    """轻量状态接口：只返回该商品最近生成任务的 id 和状态，供前端轮询判断要不要刷新整页。"""
+    get_product_or_404(db, product_id)
+    rows = db.execute(
+        select(GenerationJob.id, GenerationJob.status)
+        .where(GenerationJob.product_id == product_id)
+        .order_by(GenerationJob.id.desc())
+        .limit(50)
+    ).all()
+    return [{"id": job_id, "status": str(job_status)} for job_id, job_status in rows]
+
+
 @router.post(
     "/{product_id}/generation-jobs/{job_id}/retry",
     response_model=GenerationJobRead,
