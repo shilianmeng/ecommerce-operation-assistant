@@ -1,4 +1,5 @@
 import json
+import logging
 from decimal import Decimal
 from typing import Any
 
@@ -10,6 +11,8 @@ from app.services.llm import (
     LLMResponseError,
     create_json_chat_completion,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class AudienceSegmentOutput(BaseModel):
@@ -48,8 +51,18 @@ def generate_ad_recommendation(product: Product) -> dict[str, Any]:
         return generate_llm_ad_recommendation(product)
     except (LLMNotConfiguredError, LLMResponseError, ValidationError) as exc:
         # 投放建议不能因为模型波动而中断运营流程，规则兜底仍明确要求小预算和人工确认。
+        logger.warning(
+            "Ad recommendation fallback: product_id=%s error_type=%s",
+            product.id,
+            type(exc).__name__,
+        )
+        if isinstance(exc, ValidationError):
+            logger.warning(
+                "Ad recommendation validation: %s",
+                exc.errors(include_input=False, include_context=False, include_url=False),
+            )
         fallback = generate_rule_based_ad_recommendation(product)
-        fallback["content"]["risk_controls"].append(f"本次使用规则版兜底，原因：{exc}")
+        fallback["content"]["risk_controls"].append("本次使用规则版建议，请人工核对预算和风险后再执行。")
         return fallback
 
 
@@ -182,7 +195,8 @@ def _build_ad_messages(product: Product) -> list[dict[str, str]]:
                 '  "next_steps": ["下一步动作"]\n'
                 "}\n\n"
                 "要求：内容使用简体中文；建议必须可执行；不要假装知道平台后台真实数据；"
-                "如果数据不足，要明确用小预算测试。\n\n"
+                "如果数据不足，要明确用小预算测试。"
+                "人群建议为 1-5 组，素材测试为 1-6 项；定向、预算分配、出价策略、风险控制、下一步动作各为 1-8 项。\n\n"
                 f"商品上下文 JSON：{_ad_context_payload(product)}"
             ),
         },

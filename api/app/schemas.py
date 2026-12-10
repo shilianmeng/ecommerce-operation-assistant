@@ -552,6 +552,23 @@ class AdRecommendationRead(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+    @field_validator("content")
+    @classmethod
+    def hide_legacy_fallback_errors(cls, content: dict[str, Any]) -> dict[str, Any]:
+        # 旧记录曾把异常正文存进风险控制；只清理响应，不改写原始记录。
+        risks = content.get("risk_controls")
+        if not isinstance(risks, list):
+            return content
+        return {
+            **content,
+            "risk_controls": [
+                "本次使用规则版建议，请人工核对预算和风险后再执行。"
+                if isinstance(item, str) and item.startswith("本次使用规则版兜底，原因：")
+                else item
+                for item in risks
+            ],
+        }
+
 
 class AdRecommendationConfirmationUpdate(BaseModel):
     # 投放建议确认只记录人工结论和备注，不携带任何广告平台执行参数。
