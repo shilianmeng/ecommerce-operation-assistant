@@ -9,7 +9,7 @@ export function SkuCreateForm({ canEdit = true, productId }: { canEdit?: boolean
     // SKU 创建会同步初始化库存档案，只读账号不展示入口，避免误导用户以为可写。
     return (
       <div>
-        <h2 className="text-lg font-semibold text-slate-950">鏂板缓 SKU</h2>
+        <h2 className="text-lg font-semibold text-slate-950">新建 SKU</h2>
         <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
           当前账号为只读权限，不能新建 SKU。
         </p>
@@ -117,7 +117,7 @@ export function InventoryMovementForm({ productId, sku }: { productId: number; s
     <form
       action={`/products/${productId}/skus/${sku.id}/inventory-movements/create`}
       method="post"
-      className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-[120px_90px_1fr_96px]"
+      className="grid gap-3 sm:grid-cols-2"
     >
       {/* 表单只收“动作类型 + 数量”，正负 delta 的转换放在服务端 route，保证库存口径统一。 */}
       <label className="block">
@@ -168,12 +168,16 @@ export function SkuInventoryPanel({
   skuStatus,
   inventoryStatus,
   failedSkuId,
+  failedInventorySkuId,
+  inventoryAction,
   canEdit = true,
 }: {
   productId: number;
   skus: ProductSku[];
   skuStatus?: string;
   failedSkuId?: number;
+  failedInventorySkuId?: number;
+  inventoryAction?: string;
   inventoryStatus?: string;
   canEdit?: boolean;
 }) {
@@ -209,52 +213,70 @@ export function SkuInventoryPanel({
       ) : null}
 
       <div className="mt-5 overflow-hidden rounded-md border border-slate-200">
-        <div className="hidden grid-cols-[1.1fr_0.8fr_0.7fr_0.7fr_0.7fr] bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-500 lg:grid">
+        <div className="hidden grid-cols-[minmax(0,1.5fr)_0.7fr_1fr_0.7fr_auto] gap-3 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-500 lg:grid">
           <span>SKU</span>
           <span>价格</span>
-          <span>现货</span>
-          <span>锁定</span>
-          <span>预警</span>
+          <span>可用库存</span>
+          <span>预警线</span>
+          <span>操作 / 流水</span>
         </div>
         {safeSkus.length === 0 ? (
-          <div className="px-4 py-10 text-center text-sm text-slate-500">还没有 SKU，先在左侧创建一个规格。</div>
+          <div className="px-4 py-10 text-center text-sm text-slate-500">还没有 SKU，可从上方「新建 SKU」添加规格。</div>
         ) : (
           <div className="divide-y divide-slate-200">
             {safeSkus.map((sku) => (
-              <div key={sku.id} className="px-4 py-4">
-                <div className="grid gap-3 text-sm lg:grid-cols-[1.1fr_0.8fr_0.7fr_0.7fr_0.7fr] lg:items-center">
-                  <div>
-                    <p className="font-medium text-slate-950">{sku.name}</p>
-                    <p className="mt-1 text-xs text-slate-500">{sku.sku_code}</p>
-                  </div>
-                  <span className="text-slate-600">{sku.price ? `¥${sku.price}` : "-"}</span>
-                  <span className="font-medium text-slate-800">{sku.inventory_item?.quantity ?? 0}</span>
-                  <span className="text-slate-600">{sku.inventory_item?.locked_quantity ?? 0}</span>
-                  <span className="text-slate-600">{sku.inventory_item?.warning_threshold ?? 0}</span>
-                </div>
+              <details key={sku.id} id={`sku-${sku.id}`} open={sku.id === failedSkuId || sku.id === failedInventorySkuId || undefined} className="group scroll-mt-48">
+                <summary className="grid cursor-pointer list-none grid-cols-2 items-center gap-3 px-4 py-3 text-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-indigo-600 lg:grid-cols-[minmax(0,1.5fr)_0.7fr_1fr_0.7fr_auto] [&::-webkit-details-marker]:hidden">
+                  <span className="col-span-2 min-w-0 break-words lg:col-span-1">
+                    <span className="block font-medium text-slate-950">{sku.name}</span>
+                    <span className="mt-1 block text-xs text-slate-500">{sku.sku_code}</span>
+                  </span>
+                  <span className="text-slate-600"><span className="lg:hidden">售价 </span>{sku.price ? `¥${sku.price}` : "-"}</span>
+                  <span>
+                    <span className="font-semibold text-slate-900"><span className="lg:hidden">可用 </span>{(sku.inventory_item?.quantity ?? 0) - (sku.inventory_item?.locked_quantity ?? 0)}</span>
+                    <span className="mt-1 block text-xs text-slate-500">现货 {sku.inventory_item?.quantity ?? 0} · 锁定 {sku.inventory_item?.locked_quantity ?? 0}</span>
+                  </span>
+                  <span className="text-slate-600"><span className="lg:hidden">预警线 </span>{sku.inventory_item?.warning_threshold ?? 0}</span>
+                  <span className="text-xs font-medium text-indigo-700 group-open:underline">{canEdit ? "入库 / 盘点" : "查看流水"}</span>
+                </summary>
+                <div className="border-t border-slate-100 bg-slate-50/50 px-4 pb-4 pt-3">
                 {canEdit ? (
                   <>
-                    <InventoryMovementForm productId={productId} sku={sku} />
+                    <div className="grid gap-4 xl:grid-cols-2">
+                      <div>
+                        <h3 className="mb-2 text-sm font-medium text-slate-800">入库 / 出库 / 锁定</h3>
+                        <FormDraftKeeper storageKey={`inventory-movement:${productId}:${sku.id}`} restore={sku.id === failedInventorySkuId && inventoryAction === "movement"}>
+                          <InventoryMovementForm productId={productId} sku={sku} />
+                        </FormDraftKeeper>
+                      </div>
+                      <div>
+                        <h3 className="mb-2 text-sm font-medium text-slate-800">库存盘点</h3>
+                        <FormDraftKeeper storageKey={`inventory-stocktake:${productId}:${sku.id}`} restore={sku.id === failedInventorySkuId && inventoryAction === "stocktake"}>
+                          <StocktakeForm productId={productId} sku={sku} />
+                        </FormDraftKeeper>
+                      </div>
+                    </div>
                     <details
                       open={sku.id === failedSkuId || undefined}
                       className="mt-3 rounded-md border border-slate-200 bg-white px-3 py-2"
                     >
-                      <summary className="cursor-pointer text-xs font-medium text-slate-700">编辑 SKU / 盘点</summary>
+                      <summary className="cursor-pointer text-xs font-medium text-slate-700">编辑 SKU 资料</summary>
                       {sku.id === failedSkuId ? (
                         <p role="alert" className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
                           失败：SKU 没有保存成功，请检查编码是否重复、价格格式。下面保留了你刚才填的内容。
                         </p>
                       ) : null}
-                      <div className="mt-3 grid gap-3 xl:grid-cols-2">
+                      <div className="mt-3">
                         <FormDraftKeeper storageKey={`sku-update:${productId}:${sku.id}`} restore={sku.id === failedSkuId}>
                           <SkuUpdateForm productId={productId} sku={sku} />
                         </FormDraftKeeper>
-                        <StocktakeForm productId={productId} sku={sku} />
                       </div>
                     </details>
                   </>
                 ) : null}
                 <div className="mt-3 grid gap-2">
+                  <p className="text-xs font-medium text-slate-500">最近流水</p>
+                  {(sku.inventory_movements ?? []).length === 0 ? <p className="text-xs text-slate-500">暂无库存流水。</p> : null}
                   {(sku.inventory_movements ?? []).slice(0, 3).map((movement) => (
                     <div
                       key={movement.id}
@@ -267,7 +289,8 @@ export function SkuInventoryPanel({
                     </div>
                   ))}
                 </div>
-              </div>
+                </div>
+              </details>
             ))}
           </div>
         )}

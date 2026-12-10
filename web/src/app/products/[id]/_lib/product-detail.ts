@@ -19,6 +19,7 @@ export type ProductDetailSearchParams = {
   count?: string;
   import?: string;
   inventory?: string;
+  inventory_action?: string;
   links?: string;
   mapping?: string;
   notice?: string;

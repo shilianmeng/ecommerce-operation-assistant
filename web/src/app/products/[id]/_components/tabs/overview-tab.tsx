@@ -43,7 +43,7 @@ export function OverviewTab({ product, stores, canEdit, resolvedSearchParams, st
 
       {resolvedSearchParams?.product === "saved" ? <Notice tone="success">商品信息已保存。</Notice> : null}
 
-      <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
+      <div className="grid gap-6 xl:grid-cols-[340px_1fr]">
         <ProductInfoCard
           product={product}
           storeName={storeName}
@@ -56,6 +56,8 @@ export function OverviewTab({ product, stores, canEdit, resolvedSearchParams, st
           skus={product.skus ?? []}
           skuStatus={resolvedSearchParams?.sku}
           failedSkuId={resolvedSearchParams?.sku === "update_failed" ? Number(resolvedSearchParams?.sku_id) : undefined}
+          failedInventorySkuId={resolvedSearchParams?.inventory === "failed" ? Number(resolvedSearchParams?.sku_id) : undefined}
+          inventoryAction={resolvedSearchParams?.inventory_action}
           inventoryStatus={resolvedSearchParams?.inventory}
           canEdit={canEdit}
         />

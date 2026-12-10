@@ -37,7 +37,7 @@ export async function POST(request: Request, context: RouteContext) {
   });
 
   if (!response.ok) {
-    redirect(`/products/${id}?tab=overview&inventory=failed`);
+    redirect(`/products/${id}?tab=overview&inventory=failed&sku_id=${skuId}&inventory_action=movement#sku-${skuId}`);
   }
 
   redirect(`/products/${id}?tab=overview&inventory=updated`);

@@ -55,7 +55,6 @@ export default async function StorePage({ params, searchParams }: StorePageProps
   const activeProducts = storeProducts.filter((product) => product.platform_status !== "offline").length;
   const unmappedProducts = storeProducts.filter((product) => !product.external_product_id).length;
   const lowStockRows = inventorySummary?.rows.filter((row) => row.is_low_stock) ?? [];
-  const inventoryRows = query.inventory === "low" ? lowStockRows : inventorySummary?.rows ?? [];
   const workflowSteps = buildStoreWorkflowSteps(store.id, storeProducts, inventorySummary?.rows ?? [], lowStockRows, unmappedProducts);
   const currentUser = token ? await getCurrentUser(token) : null;
   const canEdit = Boolean(currentUser?.permissions.can_edit);
@@ -90,7 +89,7 @@ export default async function StorePage({ params, searchParams }: StorePageProps
           </div>
         </header>
 
-        <section className="grid gap-4 md:grid-cols-4">
+        <section className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <MetricCard label="店铺商品" value={storeProducts.length} icon={Package} />
           <MetricCard label="在营商品" value={activeProducts} icon={Boxes} />
           <MetricCard label="待补平台映射" value={unmappedProducts} icon={ArrowRight} />
@@ -99,9 +98,7 @@ export default async function StorePage({ params, searchParams }: StorePageProps
 
         <StoreWorkflowPanel steps={workflowSteps} />
 
-        <InventoryLevelPanel storeId={store.id} rows={inventorySummary?.rows ?? []} />
-
-        <InventoryWorkflowPanel storeId={store.id} inventoryRows={inventorySummary?.rows ?? []} lowStockRows={lowStockRows} />
+        <InventoryLevelPanel storeId={store.id} rows={inventorySummary?.rows ?? []} lowOnly={query.inventory === "low"} />
 
         <InventoryAdvicePanel storeId={store.id} canEdit={canEdit} />
 
@@ -135,64 +132,6 @@ export default async function StorePage({ params, searchParams }: StorePageProps
               <div className="divide-y divide-slate-200">
                 {storeProducts.map((product) => (
                   <StoreProductRow key={product.id} product={product} />
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section id="inventory-list" className="scroll-mt-24 rounded-md border border-slate-200 bg-white p-5">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-semibold">库存概览</h2>
-              <p className="mt-1 text-sm text-slate-500">按 SKU 汇总库存、锁定量、可用量和低库存风险</p>
-            </div>
-            <span className="inline-flex h-8 items-center rounded-md bg-slate-100 px-3 text-xs font-medium text-slate-600">
-              低库存 {inventorySummary?.low_stock_count ?? 0}
-            </span>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link
-              href={`/stores/${store.id}`}
-              className={`inline-flex h-8 items-center rounded-md border px-3 text-xs font-medium ${
-                query.inventory === "low"
-                  ? "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                  : "border-cyan-700 bg-cyan-700 text-white"
-              }`}
-            >
-              全部库存
-            </Link>
-            <Link
-              href={`/stores/${store.id}?inventory=low`}
-              className={`inline-flex h-8 items-center rounded-md border px-3 text-xs font-medium ${
-                query.inventory === "low"
-                  ? "border-cyan-700 bg-cyan-700 text-white"
-                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-              }`}
-            >
-              低库存
-            </Link>
-          </div>
-
-          <div className="mt-5 overflow-hidden rounded-md border border-slate-200">
-            <div className="hidden grid-cols-[1.2fr_0.9fr_0.7fr_0.7fr_0.7fr_0.8fr] bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-500 lg:grid">
-              <span>SKU</span>
-              <span>商品</span>
-              <span>现货</span>
-              <span>锁定</span>
-              <span>可用</span>
-              <span>状态</span>
-            </div>
-            {!inventorySummary || inventoryRows.length === 0 ? (
-              <div className="px-4 py-12 text-center text-sm text-slate-500">
-                {query.inventory === "low"
-                  ? "当前没有低库存 SKU。"
-                  : "这个店铺还没有 SKU 库存数据，后续可从商品详情创建 SKU 并登记库存。"}
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-200">
-                {inventoryRows.map((row) => (
-                  <InventoryRow key={row.sku_id} row={row} />
                 ))}
               </div>
             )}
@@ -289,7 +228,7 @@ function StoreWorkflowPanel({ steps }: { steps: StoreWorkflowStep[] }) {
         </Link>
       </div>
 
-      <div className="mt-4 grid gap-2 md:grid-cols-5">
+      <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-5">
         {steps.map((step) => (
           <Link
             key={step.key}
@@ -361,86 +300,6 @@ function buildStoreWorkflowSteps(
   ];
 }
 
-/** 渲染 InventoryWorkflowPanel 组件，集中展示库存工作流面板所需的数据、状态和操作入口。 */
-function InventoryWorkflowPanel({
-  storeId,
-  inventoryRows,
-  lowStockRows,
-}: {
-  storeId: number;
-  inventoryRows: StoreInventoryRow[];
-  lowStockRows: StoreInventoryRow[];
-}) {
-  const hasInventory = inventoryRows.length > 0;
-  const hasLowStock = lowStockRows.length > 0;
-  const steps = [
-    {
-      title: "发现低库存",
-      done: hasInventory,
-      hint: hasLowStock ? `${lowStockRows.length} 个 SKU 需要处理` : "当前无低库存风险",
-      href: hasLowStock ? `/stores/${storeId}?inventory=low` : `/stores/${storeId}`,
-    },
-    {
-      title: "分析销量",
-      done: false,
-      hint: "导入经营数据后判断补货优先级",
-      href: "/imports",
-    },
-    {
-      title: "生成建议",
-      done: false,
-      hint: "使用库存异常 AI/规则建议",
-      href: `/stores/${storeId}`,
-    },
-    {
-      title: "人工确认",
-      done: !hasLowStock && hasInventory,
-      hint: "补货、调拨和投放节奏由人工确认",
-      href: `/stores/${storeId}`,
-    },
-  ];
-
-  return (
-    <section className="rounded-md border border-slate-200 bg-white p-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-950">库存处理流程</h2>
-          <p className="mt-1 text-sm text-slate-500">围绕低库存、销量数据、补货建议和人工确认推进</p>
-        </div>
-        <Link
-          href={hasLowStock ? `/stores/${storeId}?inventory=low` : "/imports"}
-          className="inline-flex h-9 w-fit items-center gap-2 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
-          {hasLowStock ? "查看低库存" : "导入经营数据"}
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      </div>
-
-      <div className="mt-4 grid gap-2 md:grid-cols-4">
-        {steps.map((step) => (
-          <Link
-            key={step.title}
-            href={step.href}
-            className={`rounded-md border px-3 py-3 transition ${
-              step.done ? "border-emerald-100 bg-emerald-50" : "border-slate-200 bg-white hover:bg-slate-50"
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-medium text-slate-950">{step.title}</p>
-              {step.done ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden="true" />
-              ) : (
-                <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
-              )}
-            </div>
-            <p className="mt-2 text-xs leading-5 text-slate-500">{step.hint}</p>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 /** 渲染 StoreProductRow 组件，集中展示店铺商品行所需的数据、状态和操作入口。 */
 function StoreProductRow({ product }: { product: Product }) {
   return (
@@ -465,29 +324,6 @@ function StoreProductRow({ product }: { product: Product }) {
         进入
         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
       </Link>
-    </div>
-  );
-}
-
-/** 渲染 InventoryRow 组件，集中展示库存行所需的数据、状态和操作入口。 */
-function InventoryRow({ row }: { row: StoreInventoryRow }) {
-  return (
-    <div className="grid gap-3 px-4 py-4 text-sm lg:min-h-16 lg:grid-cols-[1.2fr_0.9fr_0.7fr_0.7fr_0.7fr_0.8fr] lg:items-center lg:gap-0 lg:py-3">
-      <div>
-        <p className="font-medium text-slate-950">{row.sku_name}</p>
-        <p className="mt-1 text-xs text-slate-500">{row.sku_code}</p>
-      </div>
-      <span className="text-slate-600">{row.product_name}</span>
-      <span className="font-medium text-slate-800">{row.quantity}</span>
-      <span className="text-slate-600">{row.locked_quantity}</span>
-      <span className="font-medium text-slate-800">{row.available_quantity}</span>
-      <span
-        className={`inline-flex h-7 w-fit items-center rounded-md px-2 text-xs font-medium ${
-          row.is_low_stock ? "bg-amber-100 text-amber-800" : "bg-emerald-50 text-emerald-700"
-        }`}
-      >
-        {row.is_low_stock ? `低库存 <= ${row.warning_threshold}` : "正常"}
-      </span>
     </div>
   );
 }

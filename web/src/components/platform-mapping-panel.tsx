@@ -65,6 +65,8 @@ export function PlatformMappingPanel({
       ) : null}
 
       {canEdit ? (
+        <details open={mappingStatus === "failed" || undefined} className="mt-4">
+        <summary className="w-fit cursor-pointer text-sm font-medium text-indigo-700">添加平台映射</summary>
         <form action={`/products/${productId}/platform-mappings/create`} method="post" className="mt-5 grid gap-3">
         {/* 这里仅保存平台侧标识和链接，不接收平台账号密码或授权 token。 */}
         <div className="grid gap-3 lg:grid-cols-3">
@@ -159,6 +161,7 @@ export function PlatformMappingPanel({
           添加映射
         </button>
         </form>
+        </details>
       ) : null}
 
       <div className="mt-5 overflow-hidden rounded-md border border-slate-200">

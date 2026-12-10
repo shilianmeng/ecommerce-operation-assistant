@@ -1,6 +1,6 @@
 import { Megaphone } from "lucide-react";
 
-import { AdAssetRecommendationPanel, AdExperimentDashboardPanel, AdExperimentPanel, AdLinkRecommendationPanel, AdObjectList, AdTextList, AdWorkflowPanel, BudgetPlan } from "../ads";
+import { AdAssetRecommendationPanel, AdExperimentPanel, AdLinkRecommendationPanel, AdObjectList, AdTextList, AdWorkflowPanel, BudgetPlan } from "../ads";
 import { PlanField } from "../common";
 import { adRecommendationConfirmationLabel, adRecommendationConfirmationTone, contentList, contentObjects, formatDateTime, planText } from "../../_lib/product-detail";
 import type { ProductTabProps } from "../../_lib/product-detail";
@@ -8,7 +8,7 @@ import type { ProductTabProps } from "../../_lib/product-detail";
 /** 「ads」页签：从商品详情页拆出，只在这个页签打开时计算它需要的数据。 */
 export function AdsTab({ product, adExperimentDashboard, canEdit, resolvedSearchParams }: ProductTabProps) {
   const latestAdRecommendation = [...product.ad_recommendations].sort((a, b) => b.id - a.id)[0];
-  const adExperiments = [...product.ad_experiments].sort((a, b) => b.id - a.id).slice(0, 4);
+  const adExperiments = [...product.ad_experiments].sort((a, b) => b.id - a.id);
   return (
     <section className="rounded-md border border-slate-200 bg-white p-6">
       <AdWorkflowPanel product={product} />
@@ -20,13 +20,9 @@ export function AdsTab({ product, adExperimentDashboard, canEdit, resolvedSearch
         assets={product.generated_assets}
         records={product.performance_records}
       />
-      <AdExperimentDashboardPanel
-        dashboard={adExperimentDashboard}
-        assets={product.generated_assets}
-        links={product.promotion_links}
-      />
       <AdExperimentPanel
         experiments={adExperiments}
+        dashboard={adExperimentDashboard}
         assets={product.generated_assets}
         links={product.promotion_links}
         productId={product.id}
@@ -76,15 +72,20 @@ export function AdsTab({ product, adExperimentDashboard, canEdit, resolvedSearch
               <p className="mt-2 text-xs leading-5 text-slate-600">{latestAdRecommendation.confirmation_note}</p>
             ) : null}
           </div>
-          <PlanField label="本轮目标" value={planText(latestAdRecommendation.content, "objective")} highlight />
-          <div className="grid gap-4 lg:grid-cols-2">
-            <AdObjectList title="人群建议" items={contentObjects(latestAdRecommendation.content, "audience_segments")} />
-            <BudgetPlan content={latestAdRecommendation.content} />
-            <AdObjectList title="素材测试" items={contentObjects(latestAdRecommendation.content, "creative_tests")} />
-            <AdTextList title="出价策略" items={contentList(latestAdRecommendation.content, "bid_strategy")} />
-            <AdTextList title="风险控制" items={contentList(latestAdRecommendation.content, "risk_controls")} />
-            <AdTextList title="下一步动作" items={contentList(latestAdRecommendation.content, "next_steps")} accent />
-          </div>
+          <details className="rounded-md border border-slate-200 px-4 py-3">
+            <summary className="cursor-pointer text-sm font-medium text-indigo-700">查看完整建议（人群、预算、素材与风险）</summary>
+            <div className="mt-4 grid gap-4">
+              <PlanField label="本轮目标" value={planText(latestAdRecommendation.content, "objective")} highlight />
+              <div className="grid gap-4 lg:grid-cols-2">
+                <AdObjectList title="人群建议" items={contentObjects(latestAdRecommendation.content, "audience_segments")} />
+                <BudgetPlan content={latestAdRecommendation.content} />
+                <AdObjectList title="素材测试" items={contentObjects(latestAdRecommendation.content, "creative_tests")} />
+                <AdTextList title="出价策略" items={contentList(latestAdRecommendation.content, "bid_strategy")} />
+                <AdTextList title="风险控制" items={contentList(latestAdRecommendation.content, "risk_controls")} />
+                <AdTextList title="下一步动作" items={contentList(latestAdRecommendation.content, "next_steps")} accent />
+              </div>
+            </div>
+          </details>
           {canEdit ? (
             <details className="rounded-md border border-slate-200 bg-white px-4 py-3">
             <summary className="cursor-pointer text-sm font-medium text-slate-700">人工确认建议</summary>
