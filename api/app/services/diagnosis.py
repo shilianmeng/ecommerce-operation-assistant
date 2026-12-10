@@ -3,7 +3,7 @@ import json
 from decimal import Decimal
 from typing import Any
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.models import Product
 from app.services.llm import (
@@ -11,6 +11,17 @@ from app.services.llm import (
     LLMResponseError,
     create_json_chat_completion,
 )
+from app.services.llm_coercion import ensure_text_list, join_text
+
+DIAGNOSIS_TEXT_FIELDS = ("positioning", "price_band")
+DIAGNOSIS_LIST_FIELDS = (
+    "audience_insights",
+    "pain_points",
+    "selling_point_analysis",
+    "risks",
+    "recommendations",
+)
+
 
 class ProductDiagnosisOutput(BaseModel):
     """商品诊断输出结果"""
@@ -21,6 +32,17 @@ class ProductDiagnosisOutput(BaseModel):
     selling_point_analysis: list[str] = Field(default_factory=list, description="卖点分析")
     risks: list[str] = Field(default_factory=list, description="风险")
     recommendations: list[str] = Field(default_factory=list, description="下一步动作")
+
+    # 模型偶尔把一句话字段写成数组（或反过来），内容本身没问题，只修形状，不整份丢弃。
+    @field_validator(*DIAGNOSIS_TEXT_FIELDS, mode="before")
+    @classmethod
+    def _join_text_fields(cls, value: Any) -> Any:
+        return join_text(value)
+
+    @field_validator(*DIAGNOSIS_LIST_FIELDS, mode="before")
+    @classmethod
+    def _ensure_list_fields(cls, value: Any) -> Any:
+        return ensure_text_list(value)
 
 # 商品诊断入口函数
 def generate_product_diagnosis(product: Product) -> dict[str, Any]:

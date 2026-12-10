@@ -102,6 +102,16 @@ def merge_model_usage(current: Mapping[str, Any] | None, addition: ModelUsage) -
     ).model_dump()
 
 
+def remaining_total_tokens(
+    budget: Mapping[str, Any] | None,
+    usage: Mapping[str, Any] | None,
+) -> int:
+    """本次运行还剩多少总 Token（输入加输出），供节点判断结构修复还能不能再调一次模型。"""
+    max_total = _non_negative_int((budget or {}).get("max_total_tokens", 12000))
+    consumed = ModelUsage.model_validate(usage or {}).total_tokens
+    return max(0, max_total - consumed)
+
+
 def remaining_model_tokens(
     budget: Mapping[str, Any] | None,
     usage: Mapping[str, Any] | None,

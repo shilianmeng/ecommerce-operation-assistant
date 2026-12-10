@@ -26,7 +26,12 @@ from app.agents.definitions import (
     QUALITY_REVIEW_AGENT,
     require_tool_permission,
 )
-from app.agents.harness import merge_model_usage, redact_snapshot, remaining_model_tokens
+from app.agents.harness import (
+    merge_model_usage,
+    redact_snapshot,
+    remaining_model_tokens,
+    remaining_total_tokens,
+)
 
 
 from app.agents.contracts import AgentWorkflowState
@@ -74,6 +79,7 @@ def build_product_operation_graph(*, checkpointer: Any, deps: AgentWorkflowDepen
         require_tool_permission(DIAGNOSIS_AGENT, "model.complete")
         context = ProductContext.model_validate(state["context"])
         max_tokens = remaining_model_tokens(state.get("budget"), state.get("usage"), 2200)
+        token_budget = remaining_total_tokens(state.get("budget"), state.get("usage"))
 
         def execute() -> dict[str, Any]:
             """执行商品诊断节点的受观测业务步骤，并把结构化增量交回图节点。"""
@@ -81,6 +87,7 @@ def build_product_operation_graph(*, checkpointer: Any, deps: AgentWorkflowDepen
                 context,
                 max_tokens=max_tokens,
                 revision_feedback=state.get("revision_feedback"),
+                token_budget=token_budget,
             )
             return {
                 "diagnosis": result.output,
@@ -105,6 +112,7 @@ def build_product_operation_graph(*, checkpointer: Any, deps: AgentWorkflowDepen
         context = ProductContext.model_validate(state["context"])
         diagnosis = DiagnosisDraft.model_validate(state["diagnosis"])
         max_tokens = remaining_model_tokens(state.get("budget"), state.get("usage"), 3000)
+        token_budget = remaining_total_tokens(state.get("budget"), state.get("usage"))
 
         def execute() -> dict[str, Any]:
             """执行创意策略节点的受观测业务步骤，并把结构化增量交回图节点。"""
@@ -114,6 +122,7 @@ def build_product_operation_graph(*, checkpointer: Any, deps: AgentWorkflowDepen
                 diagnosis,
                 max_tokens=max_tokens,
                 revision_feedback=state.get("revision_feedback"),
+                token_budget=token_budget,
             )
             return {
                 "creative_plans": result.output,
