@@ -1,3 +1,4 @@
+from app.services.agent_maintenance import maintain_agent_runtime
 from app.services.generation_jobs import run_generation_job
 from app.services.agent_runs import mark_agent_run_task_error, run_agent_workflow
 from app.services.agent_workflows import mark_registered_workflow_error, run_registered_agent_workflow
@@ -16,14 +17,17 @@ def dispatch_outbox_events_task() -> int:
     # 发件箱投递： 扫描发件箱，投递可投递的消息（状态为pending的发件箱payload中的run_id）
     # 触发时机：
     # 1.任务创建完成之后
-    # 2.每隔10s进行调度
+    # 2.每隔5s进行调度
     return dispatch_pending_outbox_events(limit=20)
 
 
 @celery_app.task(name="maintenance.agent_runtime")
 def maintain_agent_runtime_task() -> dict[str, int]:
     # 业务数据巡检：防止AgentRun任务卡死
-    pass
+    # 1.Agent任务处理worker，成功认领了AgentRun（status=running），但是在执行的过程中出现了异常导致终止，AgentRun就卡死了
+    # 2.如果在任务执行过程中，需要用户进行审批，系统会生成审批消息AgentApproval（status=pending）,用户未审批导致审批消息过期
+    # 3.用户针对商品、店铺可以添加长期记忆数据，记忆数据AgentMemory会过期
+    return maintain_agent_runtime()
 
 
 @celery_app.task(bind=True, name="agent.run_product_operation",max_retries=2)
