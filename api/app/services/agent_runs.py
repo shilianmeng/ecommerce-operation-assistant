@@ -596,8 +596,7 @@ def _sync_agent_run_state(
                                 "quality_report": redact_snapshot(values.get("quality_report", {})),
                             },
                             decision_payload={},
-                            # expires_at=datetime.now(UTC) + timedelta(hours=24),
-                            expires_at=datetime.now(UTC) + timedelta(seconds=30),
+                            expires_at=datetime.now(UTC) + timedelta(hours=24),
                         )
                     )
             db.add(
