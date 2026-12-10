@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { API_BASE_URL } from "@/lib/api";
 import { authHeaders } from "@/lib/session";
+import { emptyToNull } from "@/lib/bff";
 
 const mappingCreateSchema = z.object({
   store_id: z.string().optional(),
@@ -45,10 +46,6 @@ export async function POST(request: Request, context: RouteContext) {
   redirect(`/products/${id}?tab=overview&mapping=created`);
 }
 
-/** 空状态到null，把不可信表单或 JSON 值转换为页面逻辑可安全使用的类型。 */
-function emptyToNull(value?: string): string | null {
-  return value && value.trim() ? value.trim() : null;
-}
 
 /** 到optional数值，封装当前页面重复使用的转换或展示规则，并统一处理空值边界。 */
 function toOptionalNumber(value?: string): number | null {

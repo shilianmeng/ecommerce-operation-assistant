@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { API_BASE_URL } from "@/lib/api";
 import { authHeaders } from "@/lib/session";
+import { toNonNegativeInt } from "@/lib/bff";
 
 const stocktakeSchema = z.object({
   current_quantity: z.string(),
@@ -38,10 +39,4 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   redirect(`/products/${id}?tab=overview&inventory=stocktaken`);
-}
-
-/** 到nonnegativeint，封装当前页面重复使用的转换或展示规则，并统一处理空值边界。 */
-function toNonNegativeInt(value?: string): number {
-  const number = Number(value ?? 0);
-  return Number.isFinite(number) && number > 0 ? Math.floor(number) : 0;
 }

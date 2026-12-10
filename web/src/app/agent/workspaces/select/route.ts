@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+
+import { seeOther } from "@/lib/bff";
 
 import { WORKSPACE_COOKIE_NAME } from "@/lib/session";
 
@@ -9,7 +10,7 @@ export async function POST(request: Request) {
   const formData = await request.formData();
   const workspaceId = Number(formData.get("workspace_id"));
   if (!Number.isInteger(workspaceId) || workspaceId <= 0) {
-    return NextResponse.redirect(new URL("/agent?result=failed", request.url), 303);
+    return seeOther("/agent?result=failed");
   }
   const cookieStore = await cookies();
   cookieStore.set(WORKSPACE_COOKIE_NAME, String(workspaceId), {
@@ -17,5 +18,5 @@ export async function POST(request: Request) {
     sameSite: "lax",
     path: "/",
   });
-  return NextResponse.redirect(new URL(`/agent?workspace=${workspaceId}`, request.url), 303);
+  return seeOther(`/agent?workspace=${workspaceId}`);
 }

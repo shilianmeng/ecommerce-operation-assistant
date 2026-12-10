@@ -16,7 +16,14 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import type { AgentDraftOutput, AgentRun, AgentRunStatus } from "@/types";
+import { parseApiDate } from "@/lib/api-date";
+import type {
+  AgentCreativePlanDraft,
+  AgentDiagnosisDraft,
+  AgentDraftOutput,
+  AgentRun,
+  AgentRunStatus,
+} from "@/types";
 
 type AgentRunPanelProps = {
   productId: number;
@@ -33,6 +40,53 @@ const specialistSteps = [
   { key: "quality_review_agent", label: "质量审核", icon: ShieldCheck },
 ] as const;
 
+type DiagnosisTextKey = "positioning" | "price_band";
+type DiagnosisListKey = "audience_insights" | "pain_points" | "selling_point_analysis" | "risks" | "recommendations";
+type PlanTextKey =
+  | "title"
+  | "angle"
+  | "layout"
+  | "headline"
+  | "sub_headline"
+  | "visual_focus"
+  | "suitable_audience"
+  | "image_prompt";
+
+/** 审核表单的编辑态：数组字段按“每行一条”存成文本，提交时再拆回数组。 */
+type DiagnosisForm = Record<DiagnosisTextKey | DiagnosisListKey, string>;
+type PlanForm = Record<PlanTextKey | "proof_points", string> & { key: string; original: AgentCreativePlanDraft };
+type DraftForm = {
+  original: AgentDiagnosisDraft;
+  diagnosis: DiagnosisForm;
+  plans: PlanForm[];
+  baseline: string;
+};
+
+const diagnosisTextFields: { key: DiagnosisTextKey; label: string }[] = [
+  { key: "positioning", label: "定位" },
+  { key: "price_band", label: "价格带" },
+];
+
+const diagnosisListFields: { key: DiagnosisListKey; label: string }[] = [
+  { key: "audience_insights", label: "人群洞察" },
+  { key: "pain_points", label: "用户痛点" },
+  { key: "selling_point_analysis", label: "卖点分析" },
+  { key: "risks", label: "风险" },
+  { key: "recommendations", label: "下一步建议" },
+];
+
+const planTextFields: { key: Exclude<PlanTextKey, "title">; label: string; rows: number }[] = [
+  { key: "angle", label: "测试角度", rows: 1 },
+  { key: "headline", label: "主标题", rows: 1 },
+  { key: "sub_headline", label: "副标题", rows: 2 },
+  { key: "visual_focus", label: "视觉重点", rows: 1 },
+  { key: "layout", label: "版式", rows: 2 },
+  { key: "suitable_audience", label: "适合人群", rows: 1 },
+  { key: "image_prompt", label: "生图提示词", rows: 2 },
+];
+
+const MIN_PLANS = 3;
+
 /** 渲染 AgentRunPanel 组件，集中展示Agent运行面板所需的数据、状态和操作入口。 */
 export function AgentRunPanel({ productId, initialRuns, canEdit }: AgentRunPanelProps) {
   const [runs, setRuns] = useState(initialRuns);
@@ -40,7 +94,7 @@ export function AgentRunPanel({ productId, initialRuns, canEdit }: AgentRunPanel
   const [error, setError] = useState<string | null>(null);
   const [reviewNote, setReviewNote] = useState("");
   const latestRun = runs[0] ?? null;
-  const [draftJson, setDraftJson] = useState(() => formatDraft(latestRun));
+  const [draftForm, setDraftForm] = useState<DraftForm | null>(() => toDraftForm(latestRun));
   const latestRunId = latestRun?.id;
   const latestRunStatus = latestRun?.status;
 
@@ -55,7 +109,7 @@ export function AgentRunPanel({ productId, initialRuns, canEdit }: AgentRunPanel
         const updated = (await response.json()) as AgentRun;
         setRuns((current) => [updated, ...current.filter((item) => item.id !== updated.id)]);
         if (updated.status === "awaiting_review") {
-          setDraftJson(formatDraft(updated));
+          setDraftForm(toDraftForm(updated));
         }
       } catch {
         // 短时轮询失败不打断用户操作，下一轮继续读取 Celery 运行状态。
@@ -69,6 +123,39 @@ export function AgentRunPanel({ productId, initialRuns, canEdit }: AgentRunPanel
     () => [...(latestRun?.events ?? [])].sort((a, b) => b.id - a.id).slice(0, 12),
     [latestRun?.events],
   );
+  const draftChanged = useMemo(
+    () => (draftForm ? JSON.stringify(fromDraftForm(draftForm)) !== draftForm.baseline : false),
+    [draftForm],
+  );
+  const ruleGeneratedParts = draftForm
+    ? [
+        draftForm.original.source === "rules" ? "运营诊断" : null,
+        draftForm.plans.some((plan) => plan.original.source === "rules") ? "创意方向" : null,
+      ].filter((part): part is string => part !== null)
+    : [];
+
+  /** 修改诊断里的一个字段。 */
+  function updateDiagnosis(key: DiagnosisTextKey | DiagnosisListKey, value: string) {
+    setDraftForm((current) => (current ? { ...current, diagnosis: { ...current.diagnosis, [key]: value } } : current));
+  }
+
+  /** 修改某个创意方向的一个字段。 */
+  function updatePlan(planKey: string, field: PlanTextKey | "proof_points", value: string) {
+    setDraftForm((current) =>
+      current
+        ? { ...current, plans: current.plans.map((plan) => (plan.key === planKey ? { ...plan, [field]: value } : plan)) }
+        : current,
+    );
+  }
+
+  /** 移除一个创意方向，至少保留三个。 */
+  function removePlan(planKey: string) {
+    setDraftForm((current) =>
+      current && current.plans.length > MIN_PLANS
+        ? { ...current, plans: current.plans.filter((plan) => plan.key !== planKey) }
+        : current,
+    );
+  }
 
   /** 处理启动运行交互，维护必要状态并把副作用交给受控路由或后端 API。 */
   async function startRun() {
@@ -78,7 +165,7 @@ export function AgentRunPanel({ productId, initialRuns, canEdit }: AgentRunPanel
       const response = await fetch(`/products/${productId}/agent-runs`, { method: "POST" });
       const run = await readResponse(response);
       setRuns((current) => [run, ...current.filter((item) => item.id !== run.id)]);
-      setDraftJson(formatDraft(run));
+      setDraftForm(toDraftForm(run));
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "启动 Agent 失败");
     } finally {
@@ -87,23 +174,25 @@ export function AgentRunPanel({ productId, initialRuns, canEdit }: AgentRunPanel
   }
 
   /** 处理提交复盘交互，维护必要状态并把副作用交给受控路由或后端 API。 */
-  async function submitReview(decision: "approve" | "edit_and_approve" | "reject") {
+  async function submitReview(decision: "approve" | "reject") {
     if (!latestRun) return;
     setSubmitting(true);
     setError(null);
     try {
+      // 有修改就按“编辑后通过”提交，没修改就是“直接通过”，审核人不用自己区分。
+      let finalDecision: "approve" | "edit_and_approve" | "reject" = decision;
       let editedOutput: AgentDraftOutput | undefined;
-      if (decision === "edit_and_approve") {
-        editedOutput = JSON.parse(draftJson) as AgentDraftOutput;
-        if (!editedOutput.diagnosis || !Array.isArray(editedOutput.creative_plans)) {
-          throw new Error("编辑内容必须包含 diagnosis 和 creative_plans");
-        }
+      if (decision === "approve" && draftForm && draftChanged) {
+        editedOutput = fromDraftForm(draftForm);
+        const problem = validateDraft(editedOutput);
+        if (problem) throw new Error(problem);
+        finalDecision = "edit_and_approve";
       }
       const response = await fetch(`/agent-runs/${latestRun.id}/review`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          decision,
+          decision: finalDecision,
           note: reviewNote.trim() || null,
           ...(editedOutput ? { edited_output: editedOutput } : {}),
         }),
@@ -193,19 +282,110 @@ export function AgentRunPanel({ productId, initialRuns, canEdit }: AgentRunPanel
                   <h3 className="text-lg font-semibold">等待人工审核</h3>
                 </div>
                 <p className="mt-2 text-sm leading-6 text-amber-800/80">
-                  可直接通过、编辑完整结构化草稿后通过，或驳回。本步骤不会自动执行投放或资金操作。
+                  下面的诊断和创意方向可以直接修改；有修改时按“编辑后通过”提交，没修改就是直接通过。本步骤不会自动执行投放或资金操作。
                 </p>
-                <label className="mt-5 block text-sm font-medium text-slate-700" htmlFor="agent-draft-json">
-                  结构化草稿（可编辑）
-                </label>
-                <textarea
-                  id="agent-draft-json"
-                  value={draftJson}
-                  onChange={(event) => setDraftJson(event.target.value)}
-                  rows={20}
-                  spellCheck={false}
-                  className="mt-2 w-full rounded-md border border-amber-200 bg-white p-3 font-mono text-xs leading-5 text-slate-800 outline-none focus:border-amber-500"
-                />
+                {ruleGeneratedParts.length ? (
+                  <div className="mt-4 flex items-start gap-2 rounded-md border border-amber-300 bg-white px-4 py-3 text-sm leading-6 text-amber-900">
+                    <CircleAlert className="mt-1 h-4 w-4 shrink-0 text-amber-600" />
+                    <span>
+                      这次的{ruleGeneratedParts.join("和")}是规则模板生成的：模型没有给出可用结果，系统按规则兜底，内容比较笼统。建议重点修改，或驳回后重新运行。
+                    </span>
+                  </div>
+                ) : null}
+                {draftForm ? (
+                  <div className="mt-5 grid gap-5">
+                    <section className="rounded-md border border-amber-100 bg-white p-5">
+                      <div className="flex items-center justify-between gap-3">
+                        <h4 className="font-semibold text-slate-900">运营诊断</h4>
+                        <SourceBadge source={draftForm.original.source} />
+                      </div>
+                      <div className="mt-4 grid gap-4">
+                        {diagnosisTextFields.map((field) => (
+                          <FieldBlock
+                            key={field.key}
+                            id={`diagnosis-${field.key}`}
+                            label={field.label}
+                            value={draftForm.diagnosis[field.key]}
+                            rows={2}
+                            disabled={!canEdit}
+                            onChange={(value) => updateDiagnosis(field.key, value)}
+                          />
+                        ))}
+                        <div className="grid gap-4 md:grid-cols-2">
+                          {diagnosisListFields.map((field) => (
+                            <FieldBlock
+                              key={field.key}
+                              id={`diagnosis-${field.key}`}
+                              label={field.label}
+                              hint="每行一条"
+                              value={draftForm.diagnosis[field.key]}
+                              rows={listRows(draftForm.diagnosis[field.key])}
+                              disabled={!canEdit}
+                              onChange={(value) => updateDiagnosis(field.key, value)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </section>
+
+                    <section className="rounded-md border border-amber-100 bg-white p-5">
+                      <div className="flex items-center justify-between gap-3">
+                        <h4 className="font-semibold text-slate-900">创意方向（{draftForm.plans.length} 个）</h4>
+                        <span className="text-xs text-slate-400">至少保留 {MIN_PLANS} 个</span>
+                      </div>
+                      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                        {draftForm.plans.map((plan, index) => (
+                          <article key={plan.key} className="rounded-md border border-slate-200 p-4">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-semibold text-slate-400">方向 {index + 1}</span>
+                              <SourceBadge source={plan.original.source} />
+                              {draftForm.plans.length > MIN_PLANS && canEdit ? (
+                                <button
+                                  type="button"
+                                  onClick={() => removePlan(plan.key)}
+                                  className="ml-auto text-xs text-slate-400 hover:text-rose-600"
+                                >
+                                  移除
+                                </button>
+                              ) : null}
+                            </div>
+                            <input
+                              aria-label={`方向 ${index + 1} 名称`}
+                              value={plan.title}
+                              disabled={!canEdit}
+                              onChange={(event) => updatePlan(plan.key, "title", event.target.value)}
+                              className="mt-2 w-full border-b border-slate-200 bg-transparent pb-1 text-base font-semibold text-slate-900 outline-none focus:border-amber-500"
+                            />
+                            <div className="mt-3 grid gap-3">
+                              {planTextFields.map((field) => (
+                                <FieldBlock
+                                  key={field.key}
+                                  id={`${plan.key}-${field.key}`}
+                                  label={field.label}
+                                  value={plan[field.key]}
+                                  rows={field.rows}
+                                  disabled={!canEdit}
+                                  onChange={(value) => updatePlan(plan.key, field.key, value)}
+                                />
+                              ))}
+                              <FieldBlock
+                                id={`${plan.key}-proof_points`}
+                                label="证明点"
+                                hint="每行一条"
+                                value={plan.proof_points}
+                                rows={listRows(plan.proof_points)}
+                                disabled={!canEdit}
+                                onChange={(value) => updatePlan(plan.key, "proof_points", value)}
+                              />
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+                    </section>
+                  </div>
+                ) : (
+                  <p className="mt-4 text-sm text-amber-800/80">草稿内容不完整，只能直接通过或驳回。</p>
+                )}
                 <label className="mt-4 block text-sm font-medium text-slate-700" htmlFor="agent-review-note">
                   审核备注
                 </label>
@@ -218,11 +398,18 @@ export function AgentRunPanel({ productId, initialRuns, canEdit }: AgentRunPanel
                 />
                 <div className="mt-4 flex flex-wrap gap-3">
                   <ReviewButton disabled={submitting || !canEdit} onClick={() => submitReview("approve")}>
-                    直接通过
+                    {draftChanged ? "保存修改并通过" : "直接通过"}
                   </ReviewButton>
-                  <ReviewButton disabled={submitting || !canEdit} onClick={() => submitReview("edit_and_approve")}>
-                    保存编辑并通过
-                  </ReviewButton>
+                  {draftChanged ? (
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => setDraftForm(toDraftForm(latestRun))}
+                      className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      撤销修改
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     disabled={submitting || !canEdit}
@@ -373,10 +560,152 @@ function stepStateLabel(state: "pending" | "running" | "completed" | "failed") {
   return { pending: "等待执行", running: "正在处理", completed: "已完成", failed: "执行失败" }[state];
 }
 
-/** 格式化draft，统一空值、本地化和页面展示规则，避免各组件重复格式化。 */
-function formatDraft(run: AgentRun | null) {
-  if (!run?.draft_output?.diagnosis || !run.draft_output.creative_plans) return "";
-  return JSON.stringify(run.draft_output, null, 2);
+/** 把运行草稿转成审核表单；草稿不完整时返回 null。 */
+function toDraftForm(run: AgentRun | null): DraftForm | null {
+  const draft = run?.draft_output;
+  if (!run || !draft?.diagnosis || !Array.isArray(draft.creative_plans)) return null;
+  const diagnosis = draft.diagnosis;
+  const form: Omit<DraftForm, "baseline"> = {
+    original: diagnosis,
+    diagnosis: {
+      positioning: textValue(diagnosis.positioning),
+      price_band: textValue(diagnosis.price_band),
+      audience_insights: joinLines(diagnosis.audience_insights),
+      pain_points: joinLines(diagnosis.pain_points),
+      selling_point_analysis: joinLines(diagnosis.selling_point_analysis),
+      risks: joinLines(diagnosis.risks),
+      recommendations: joinLines(diagnosis.recommendations),
+    },
+    plans: draft.creative_plans.map((plan, index) => ({
+      key: `${run.id}-${index}`,
+      original: plan,
+      title: textValue(plan.title),
+      angle: textValue(plan.angle),
+      layout: textValue(plan.layout),
+      headline: textValue(plan.headline),
+      sub_headline: textValue(plan.sub_headline),
+      visual_focus: textValue(plan.visual_focus),
+      suitable_audience: textValue(plan.suitable_audience),
+      image_prompt: textValue(plan.image_prompt),
+      proof_points: joinLines(plan.proof_points),
+    })),
+  };
+  // 记下未修改时的提交内容，用来判断审核人是否改过。
+  return { ...form, baseline: JSON.stringify(fromDraftForm({ ...form, baseline: "" })) };
+}
+
+/** 把审核表单还原成后端要求的草稿结构，来源和 provenance 沿用原稿。 */
+function fromDraftForm(form: DraftForm): AgentDraftOutput {
+  return {
+    diagnosis: {
+      ...form.original,
+      positioning: form.diagnosis.positioning.trim(),
+      price_band: form.diagnosis.price_band.trim(),
+      audience_insights: splitLines(form.diagnosis.audience_insights),
+      pain_points: splitLines(form.diagnosis.pain_points),
+      selling_point_analysis: splitLines(form.diagnosis.selling_point_analysis),
+      risks: splitLines(form.diagnosis.risks),
+      recommendations: splitLines(form.diagnosis.recommendations),
+    },
+    creative_plans: form.plans.map((plan) => ({
+      ...plan.original,
+      title: plan.title.trim(),
+      angle: plan.angle.trim(),
+      layout: plan.layout.trim(),
+      headline: plan.headline.trim(),
+      sub_headline: plan.sub_headline.trim(),
+      visual_focus: plan.visual_focus.trim(),
+      suitable_audience: plan.suitable_audience.trim(),
+      image_prompt: plan.image_prompt.trim(),
+      proof_points: splitLines(plan.proof_points),
+    })),
+  };
+}
+
+/** 提交前检查必填项，返回给审核人看的中文提示。 */
+function validateDraft(output: AgentDraftOutput): string | null {
+  if (output.creative_plans.length < MIN_PLANS) return `至少保留 ${MIN_PLANS} 个创意方向`;
+  const missing: string[] = [];
+  for (const field of diagnosisTextFields) {
+    if (!output.diagnosis[field.key]) missing.push(`诊断·${field.label}`);
+  }
+  output.creative_plans.forEach((plan, index) => {
+    if (!plan.title) missing.push(`方向 ${index + 1}·名称`);
+    for (const field of planTextFields) {
+      if (!plan[field.key]) missing.push(`方向 ${index + 1}·${field.label}`);
+    }
+  });
+  if (!missing.length) return null;
+  return `这些内容不能为空：${missing.slice(0, 6).join("、")}${missing.length > 6 ? " 等" : ""}`;
+}
+
+/** 文本字段的安全取值。 */
+function textValue(value: unknown) {
+  return typeof value === "string" ? value : "";
+}
+
+/** 数组字段转成“每行一条”的文本。 */
+function joinLines(value: unknown) {
+  if (typeof value === "string") return value;
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string").join("\n") : "";
+}
+
+/** “每行一条”的文本拆回数组，去掉空行。 */
+function splitLines(value: string) {
+  return value
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+/** 列表输入框的行数随条数增长。 */
+function listRows(value: string) {
+  return Math.min(8, Math.max(3, value.split("\n").length + 1));
+}
+
+/** 渲染带标签的多行输入框。 */
+function FieldBlock({
+  id,
+  label,
+  hint,
+  value,
+  rows,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  value: string;
+  rows: number;
+  disabled: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="flex items-baseline justify-between gap-2 text-sm font-medium text-slate-700">
+        {label}
+        {hint ? <span className="text-xs font-normal text-slate-400">{hint}</span> : null}
+      </label>
+      <textarea
+        id={id}
+        value={value}
+        rows={rows}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        className="mt-1.5 w-full resize-y rounded-md border border-slate-200 bg-white px-3 py-2 text-sm leading-6 text-slate-800 outline-none focus:border-amber-500 disabled:bg-slate-50"
+      />
+    </div>
+  );
+}
+
+/** 标出内容来自模型还是规则模板。 */
+function SourceBadge({ source }: { source: "llm" | "rules" }) {
+  return source === "rules" ? (
+    <span className="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">规则生成</span>
+  ) : (
+    <span className="rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">模型生成</span>
+  );
 }
 
 /** 读取响应，封装当前页面重复使用的转换或展示规则，并统一处理空值边界。 */
@@ -424,5 +753,5 @@ function eventLabel(eventType: string) {
 
 /** 格式化time，统一空值、本地化和页面展示规则，避免各组件重复格式化。 */
 function formatTime(value: string) {
-  return new Intl.DateTimeFormat("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+  return new Intl.DateTimeFormat("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(parseApiDate(value));
 }

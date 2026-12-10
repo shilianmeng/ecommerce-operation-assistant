@@ -2,11 +2,14 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { API_BASE_URL } from "@/lib/api";
+import { safeNextPath } from "@/lib/bff";
 import { AUTH_COOKIE_NAME } from "@/lib/session";
 
 /** 处理登录/提交请求：读取表单和路径参数，调用后端 API，并按结果响应或重定向。 */
 export async function POST(request: Request) {
   const formData = await request.formData();
+  // 登录过期被送来的，登录后回到原来的页面；只接受站内路径。
+  const next = safeNextPath(formData.get("next"));
   // 登录表单由服务端 route 转发给后端，成功后只把 token 写入 httpOnly cookie。
   const response = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {
     method: "POST",
@@ -18,7 +21,7 @@ export async function POST(request: Request) {
   });
 
   if (!response.ok) {
-    redirect("/login?error=1");
+    redirect(next === "/" ? "/login?error=1" : `/login?error=1&next=${encodeURIComponent(next)}`);
   }
 
   const payload = (await response.json()) as { access_token: string };
@@ -30,5 +33,5 @@ export async function POST(request: Request) {
     path: "/",
   });
 
-  redirect("/");
+  redirect(next);
 }

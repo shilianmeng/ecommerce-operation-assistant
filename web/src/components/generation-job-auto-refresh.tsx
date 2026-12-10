@@ -1,24 +1,21 @@
-"use client";
+import { StatusWatcher } from "@/components/status-watcher";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-
-/** 渲染 GenerationJobAutoRefresh 组件，集中展示生成任务任务自动刷新所需的数据、状态和操作入口。 */
-export function GenerationJobAutoRefresh({ active }: { active: boolean }) {
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!active) {
-      return;
-    }
-
-    // 只在存在 pending/running 任务时刷新服务端数据；任务结束后停止轮询，避免工作台长期空转。
-    const timer = window.setInterval(() => {
-      router.refresh();
-    }, 5000);
-
-    return () => window.clearInterval(timer);
-  }, [active, router]);
-
-  return null;
+/** 有图片/视频生成任务在跑时，每 5 秒只查一次任务状态，状态变了才刷新商品页。 */
+export function GenerationJobAutoRefresh({
+  productId,
+  active,
+  initialSignature,
+}: {
+  productId: number;
+  active: boolean;
+  initialSignature: string;
+}) {
+  return (
+    <StatusWatcher
+      url={`/products/${productId}/generation-jobs/status`}
+      initialSignature={initialSignature}
+      active={active}
+      intervalMs={5000}
+    />
+  );
 }

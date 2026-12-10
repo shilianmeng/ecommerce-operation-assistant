@@ -133,7 +133,7 @@ async function ApprovalCard() {
       title="待审批"
       count={pendingCount}
       emptyText="没有待审批的 Agent 动作"
-      links={pendingCount > 0 ? [{ label: `查看 ${pendingCount} 条待审批`, href: "/agent#approval-inbox" }] : []}
+      links={pendingCount > 0 ? [{ label: `查看 ${pendingCount} 条待审批`, href: "/agent?tab=approvals" }] : []}
     />
   );
 }

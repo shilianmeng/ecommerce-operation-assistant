@@ -1,26 +1,16 @@
-﻿import { redirect } from "next/navigation";
-
-import { API_BASE_URL } from "@/lib/api";
-import { authHeaders } from "@/lib/session";
+import { backendFetch, describeFailure, redirectWithNotice } from "@/lib/bff";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-/** 处理商品/创意plans/主图images/生成请求：读取表单和路径参数，调用后端 API，并按结果响应或重定向。 */
+/** 生成主图方案：同步调用模型，完成后带着结果提示回到主图页签。 */
 export async function POST(_request: Request, context: RouteContext) {
   const { id } = await context.params;
-
-  const response = await fetch(`${API_BASE_URL}/api/v1/products/${id}/creative-plans/main-images/generate`, {
-    method: "POST",
-    headers: await authHeaders(),
-  });
-
-  if (!response.ok) {
-    redirect(`/products/${id}?tab=main-images&mainImagePlans=failed`);
+  const back = `/products/${id}?tab=main-images`;
+  const response = await backendFetch(`/api/v1/products/${id}/creative-plans/main-images/generate`, { method: "POST" });
+  if (!response?.ok) {
+    redirectWithNotice(back, "error", await describeFailure(response, "生成主图方案"));
   }
-
-  redirect(`/products/${id}?tab=main-images`);
+  redirectWithNotice(back, "success", "主图方案已生成。");
 }
-
-

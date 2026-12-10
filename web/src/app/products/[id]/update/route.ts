@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { API_BASE_URL } from "@/lib/api";
 import { authHeaders } from "@/lib/session";
+import { emptyToNull } from "@/lib/bff";
 
 const productUpdateSchema = z.object({
   name: z.string().min(1),
@@ -49,10 +50,6 @@ export async function POST(request: Request, context: RouteContext) {
   redirect(`/products/${id}?tab=overview&product=saved`);
 }
 
-/** 空状态到null，把不可信表单或 JSON 值转换为页面逻辑可安全使用的类型。 */
-function emptyToNull(value?: string): string | null {
-  return value && value.trim() ? value.trim() : null;
-}
 
 /** 表单lines，把不可信表单或 JSON 值转换为页面逻辑可安全使用的类型。 */
 function formLines(value?: string): string[] {
@@ -61,5 +58,3 @@ function formLines(value?: string): string[] {
     .map((item) => item.trim())
     .filter(Boolean);
 }
-
-

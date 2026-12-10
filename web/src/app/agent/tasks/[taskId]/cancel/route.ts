@@ -1,29 +1,20 @@
-import { NextResponse } from "next/server";
-
-import { API_BASE_URL } from "@/lib/api";
-import { workspaceAuthHeaders } from "@/lib/session";
-
+import { agentResultRedirect, describeFailure, workspaceBackendFetch } from "@/lib/bff";
 
 type RouteContext = { params: Promise<{ taskId: string }> };
 
-
-/** 处理Agent/任务/取消请求：读取表单和路径参数，调用后端 API，并按结果响应或重定向。 */
+/** 取消 Agent 任务，完成后回到任务中心并提示结果。 */
 export async function POST(request: Request, context: RouteContext) {
   const { taskId } = await context.params;
   const formData = await request.formData();
   const workspaceId = Number(formData.get("workspace_id"));
-  const valid = Number.isInteger(workspaceId) && workspaceId > 0 && /^\d+$/.test(taskId);
-  let succeeded = false;
-  if (valid) {
-    const response = await fetch(
-      `${API_BASE_URL}/api/v1/workspaces/${workspaceId}/agent/tasks/${taskId}/cancel`,
-      { method: "POST", headers: await workspaceAuthHeaders(workspaceId) },
-    );
-    succeeded = response.ok;
+  if (!Number.isInteger(workspaceId) || workspaceId <= 0 || !/^\d+$/.test(taskId)) {
+    return agentResultRedirect(request, null, "failed", { tab: "tasks" }, "取消任务失败：提交的内容不完整，请刷新页面后重试。");
   }
-  const target = new URL("/agent", request.url);
-  if (valid) target.searchParams.set("workspace", String(workspaceId));
-  target.searchParams.set("result", succeeded ? "cancelled" : "failed");
-  target.hash = "task-center";
-  return NextResponse.redirect(target, 303);
+  const response = await workspaceBackendFetch(workspaceId, `/api/v1/workspaces/${workspaceId}/agent/tasks/${taskId}/cancel`, {
+    method: "POST",
+  });
+  if (!response?.ok) {
+    return agentResultRedirect(request, workspaceId, "failed", { tab: "tasks", taskId }, await describeFailure(response, "取消任务"));
+  }
+  return agentResultRedirect(request, workspaceId, "cancelled", { tab: "tasks", taskId });
 }

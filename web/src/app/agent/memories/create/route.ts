@@ -1,7 +1,4 @@
-import { NextResponse } from "next/server";
-
-import { API_BASE_URL } from "@/lib/api";
-import { workspaceAuthHeaders } from "@/lib/session";
+import { agentResultRedirect, describeFailure, workspaceBackendFetch } from "@/lib/bff";
 
 
 /** 处理Agent/记忆/创建请求：读取表单和路径参数，调用后端 API，并按结果响应或重定向。 */
@@ -18,34 +15,24 @@ export async function POST(request: Request) {
     ["workspace", "store", "product", "user"].includes(scopeType) &&
     memoryKey.length > 0 &&
     memoryValue.length > 0;
-  let succeeded = false;
-  if (valid) {
-    const response = await fetch(
-      `${API_BASE_URL}/api/v1/workspaces/${workspaceId}/agent/memories`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(await workspaceAuthHeaders(workspaceId)),
-        },
-        body: JSON.stringify({
-          scope_type: scopeType,
-          scope_id: scopeId,
-          memory_key: memoryKey,
-          schema_version: "1.0",
-          content: { value: memoryValue },
-          source_type: "user_confirmed",
-          source_reference: { source: "agent_center" },
-        }),
-      },
-    );
-    succeeded = response.ok;
+  if (!valid) {
+    return agentResultRedirect(request, workspaceId, "failed", { tab: "memory" }, "保存记忆失败：请填写记忆的键和内容。");
   }
-  const target = new URL("/agent", request.url);
-  if (Number.isInteger(workspaceId) && workspaceId > 0) {
-    target.searchParams.set("workspace", String(workspaceId));
+  const response = await workspaceBackendFetch(workspaceId, `/api/v1/workspaces/${workspaceId}/agent/memories`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      scope_type: scopeType,
+      scope_id: scopeId,
+      memory_key: memoryKey,
+      schema_version: "1.0",
+      content: { value: memoryValue },
+      source_type: "user_confirmed",
+      source_reference: { source: "agent_center" },
+    }),
+  });
+  if (!response?.ok) {
+    return agentResultRedirect(request, workspaceId, "failed", { tab: "memory" }, await describeFailure(response, "保存记忆"));
   }
-  target.searchParams.set("result", succeeded ? "memory-created" : "failed");
-  target.hash = "memory";
-  return NextResponse.redirect(target, 303);
+  return agentResultRedirect(request, workspaceId, "memory-created", { tab: "memory" });
 }

@@ -1,24 +1,23 @@
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { NextRequest } from "next/server";
 
-import { API_BASE_URL } from "@/lib/api";
-import { authHeaders } from "@/lib/session";
+import { backendFetch, describeFailure, formText, redirectWithNotice } from "@/lib/bff";
 
-/** 处理商品/生成任务jobs/取消请求：读取表单和路径参数，调用后端 API，并按结果响应或重定向。 */
-export async function POST(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string; jobId: string }> },
-) {
-  const { id, jobId } = await params;
+const allowedTabs = new Set(["overview", "agent", "diagnosis", "main-images", "video", "assets", "links", "ads", "jobs", "review"]);
+
+type RouteContext = {
+  params: Promise<{ id: string; jobId: string }>;
+};
+
+/** 取消生成任务，完成后回到发起操作的页签并给出结果提示。 */
+export async function POST(request: Request, context: RouteContext) {
+  const { id, jobId } = await context.params;
   const formData = await request.formData();
-  const tab = String(formData.get("tab") ?? "jobs");
-
-  await fetch(`${API_BASE_URL}/api/v1/products/${id}/generation-jobs/${jobId}/cancel`, {
-    method: "POST",
-    headers: await authHeaders(),
-  });
-
+  const tab = formText(formData, "tab");
+  const back = `/products/${id}?tab=${allowedTabs.has(tab) ? tab : "jobs"}`;
+  const response = await backendFetch(`/api/v1/products/${id}/generation-jobs/${jobId}/cancel`, { method: "POST" });
   revalidatePath(`/products/${id}`);
-  redirect(`/products/${id}?tab=${tab}`);
+  if (!response?.ok) {
+    redirectWithNotice(back, "error", await describeFailure(response, "取消生成任务"));
+  }
+  redirectWithNotice(back, "success", "生成任务已取消。");
 }

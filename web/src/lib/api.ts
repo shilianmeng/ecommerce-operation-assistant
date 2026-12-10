@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import type {
   AdExperimentDashboard,
   AgentRun,
@@ -22,150 +24,68 @@ const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ??
   "http://127.0.0.1:8000";
 
-/** 请求后端获取商品接口，统一处理认证、Workspace、错误和强类型响应。 */
+/** 后端服务整体连不上（进程没启动、网络断开）时抛出，由 app/error.tsx 显示可重试的提示，而不是假装“暂无数据”。 */
+export class BackendUnavailableError extends Error {
+  constructor() {
+    super("后端服务连不上");
+    this.name = "BackendUnavailableError";
+  }
+}
+
+/**
+ * 读后端数据的公共写法：带登录态、不缓存。
+ * 接口返回错误码（没权限、不存在等）时返回调用方给的兜底值；整个后端连不上时抛 BackendUnavailableError。
+ */
+async function getOrFallback<T>(path: string, fallback: T, headers?: Record<string, string>): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      headers: headers ?? (await authHeaders()),
+      cache: "no-store",
+    });
+  } catch {
+    throw new BackendUnavailableError();
+  }
+  if (!response.ok) return fallback;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+/** 工作台和商品列表的商品池；导入或生成后要看到新状态，所以不缓存。 */
 export async function getProducts(): Promise<Product[]> {
-  try {
-    // 工作台服务端渲染依赖实时运营数据，禁用缓存，避免导入或生成后仍看到旧状态。
-    const response = await fetch(`${API_BASE_URL}/api/v1/products`, {
-      headers: await authHeaders(),
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to load products: ${response.status}`);
-    }
-
-    return response.json();
-  } catch {
-    return [];
-  }
+  return getOrFallback<Product[]>("/api/v1/products", []);
 }
 
-/** 请求后端获取stores接口，统一处理认证、Workspace、错误和强类型响应。 */
 export async function getStores(): Promise<Store[]> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/stores`, {
-      headers: await authHeaders(),
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return [];
-    }
-
-    return response.json();
-  } catch {
-    return [];
-  }
+  return getOrFallback<Store[]>("/api/v1/stores", []);
 }
 
-/** 请求后端获取店铺接口，统一处理认证、Workspace、错误和强类型响应。 */
 export async function getStore(id: string): Promise<Store | null> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/stores/${id}`, {
-      headers: await authHeaders(),
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return response.json();
-  } catch {
-    return null;
-  }
+  return getOrFallback<Store | null>(`/api/v1/stores/${id}`, null);
 }
 
-/** 请求后端获取店铺库存汇总接口，统一处理认证、Workspace、错误和强类型响应。 */
 export async function getStoreInventorySummary(id: string): Promise<StoreInventorySummary | null> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/stores/${id}/inventory-summary`, {
-      headers: await authHeaders(),
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return response.json();
-  } catch {
-    return null;
-  }
+  return getOrFallback<StoreInventorySummary | null>(`/api/v1/stores/${id}/inventory-summary`, null);
 }
 
-/** 请求后端获取店铺库存movements接口，统一处理认证、Workspace、错误和强类型响应。 */
 export async function getStoreInventoryMovements(id: string): Promise<StoreInventoryMovementRow[]> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/stores/${id}/inventory-movements`, {
-      headers: await authHeaders(),
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return [];
-    }
-
-    return response.json();
-  } catch {
-    return [];
-  }
+  return getOrFallback<StoreInventoryMovementRow[]>(`/api/v1/stores/${id}/inventory-movements`, []);
 }
 
-/** 请求后端获取商品接口，统一处理认证、Workspace、错误和强类型响应。 */
+/** 商品详情：一次读取完整单品闭环数据，各页签在页面内取用。 */
 export async function getProduct(id: string): Promise<ProductDetail | null> {
-  try {
-    // 商品详情页一次读取完整单品闭环数据，后续 tab 只在页面内做展示切换。
-    const response = await fetch(`${API_BASE_URL}/api/v1/products/${id}`, {
-      headers: await authHeaders(),
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return response.json();
-  } catch {
-    return null;
-  }
+  return getOrFallback<ProductDetail | null>(`/api/v1/products/${id}`, null);
 }
 
-/** 请求后端获取投放实验看板接口，统一处理认证、Workspace、错误和强类型响应。 */
 export async function getAdExperimentDashboard(id: string): Promise<AdExperimentDashboard | null> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/products/${id}/ad-experiments/dashboard`, {
-      headers: await authHeaders(),
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return response.json();
-  } catch {
-    return null;
-  }
+  return getOrFallback<AdExperimentDashboard | null>(`/api/v1/products/${id}/ad-experiments/dashboard`, null);
 }
 
-/** 请求后端获取Agent运行接口，统一处理认证、Workspace、错误和强类型响应。 */
 export async function getAgentRuns(id: string): Promise<AgentRun[]> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/products/${id}/agent-runs`, {
-      headers: await authHeaders(),
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return [];
-    }
-
-    return response.json();
-  } catch {
-    return [];
-  }
+  return getOrFallback<AgentRun[]>(`/api/v1/products/${id}/agent-runs`, []);
 }
 
 /** 请求后端获取Workspace接口，统一处理认证、Workspace、错误和强类型响应。 */
@@ -221,41 +141,13 @@ export async function getWorkspaceStores(workspaceId: number): Promise<Store[]> 
   );
 }
 
-/** 请求后端获取model模型设置接口，统一处理认证、Workspace、错误和强类型响应。 */
+/** 模型配置：接口只返回脱敏 key，页面能看配置状态但拿不到明文密钥。 */
 export async function getModelSettings(): Promise<ModelSettings | null> {
-  try {
-    // 模型配置接口只返回脱敏 key，页面可展示配置状态但拿不到明文供应商密钥。
-    const response = await fetch(`${API_BASE_URL}/api/v1/model-settings`, {
-      headers: await authHeaders(),
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return response.json();
-  } catch {
-    return null;
-  }
+  return getOrFallback<ModelSettings | null>("/api/v1/model-settings", null);
 }
 
-/** 请求后端获取users接口，统一处理认证、Workspace、错误和强类型响应。 */
 export async function getUsers(): Promise<UserAccount[]> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/users`, {
-      headers: await authHeaders(),
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return [];
-    }
-
-    return response.json();
-  } catch {
-    return [];
-  }
+  return getOrFallback<UserAccount[]>("/api/v1/users", []);
 }
 
 /** 请求后端登录接口，统一处理认证、Workspace、错误和强类型响应。 */
@@ -278,23 +170,15 @@ export async function login(email: string, password: string): Promise<AuthToken 
   }
 }
 
-/** 请求后端获取当前用户接口，统一处理认证、Workspace、错误和强类型响应。 */
-export async function getCurrentUser(token: string): Promise<UserAccount | null> {
+/** 当前登录用户。用 React cache 包一层：同一次页面渲染里布局和页面各调一次，只真正请求一次。 */
+export const getCurrentUser = cache(async (token: string): Promise<UserAccount | null> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return null;
-    }
-
-    return response.json();
+    return await getOrFallback<UserAccount | null>("/api/v1/auth/me", null, { Authorization: `Bearer ${token}` });
   } catch {
+    // 布局也要用当前用户：后端连不上时按未登录处理，让页面自己的错误提示来说明原因。
     return null;
   }
-}
+});
 
 export { API_BASE_URL };
 

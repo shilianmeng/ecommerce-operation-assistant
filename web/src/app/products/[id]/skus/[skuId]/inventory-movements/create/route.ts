@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { API_BASE_URL } from "@/lib/api";
 import { authHeaders } from "@/lib/session";
+import { toNonNegativeInt } from "@/lib/bff";
 
 const movementSchema = z.object({
   movement_type: z.enum(["inbound", "outbound", "adjustment", "lock", "release"]),
@@ -64,10 +65,4 @@ function lockedDelta(movementType: string, quantity: number): number {
     return -quantity;
   }
   return 0;
-}
-
-/** 到nonnegativeint，封装当前页面重复使用的转换或展示规则，并统一处理空值边界。 */
-function toNonNegativeInt(value?: string): number {
-  const number = Number(value ?? 0);
-  return Number.isFinite(number) && number > 0 ? Math.floor(number) : 0;
 }

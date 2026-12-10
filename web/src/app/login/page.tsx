@@ -9,6 +9,8 @@ type LoginPageProps = {
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = (await searchParams) ?? {};
   const error = Array.isArray(params.error) ? params.error[0] : params.error;
+  const expired = Array.isArray(params.expired) ? params.expired[0] : params.expired;
+  const next = Array.isArray(params.next) ? params.next[0] : params.next;
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#f7f8fb] px-5 py-10 text-slate-950">
@@ -27,9 +29,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <div className="mt-5 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
             邮箱或密码不正确，或者账号已停用。
           </div>
+        ) : expired ? (
+          <div className="mt-5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            登录已过期，请重新登录，登录后会回到刚才的页面。
+          </div>
         ) : null}
 
         <form action="/login/submit" method="post" className="mt-6 space-y-4">
+          {next ? <input type="hidden" name="next" value={next} /> : null}
           <label className="block">
             <span className="text-sm font-medium text-slate-700">邮箱</span>
             <input

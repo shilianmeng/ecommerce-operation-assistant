@@ -1,7 +1,5 @@
 import {
-  AlertCircle,
   Bot,
-  CheckCircle2,
   FlaskConical,
   ImageIcon,
   KeyRound,
@@ -13,6 +11,7 @@ import type { ReactNode } from "react";
 import { getCurrentUser, getModelSettings, getUsers } from "@/lib/api";
 import { getAuthToken } from "@/lib/session";
 import type { UserAccount } from "@/types";
+import { Notice } from "@/components/ui/notice";
 
 type SettingsPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -75,26 +74,23 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
         </header>
 
         {saveStatus ? (
-          <Notice
-            ok={saveStatus === "ok"}
-            message={saveStatus === "ok" ? "配置已保存，下一次调用会使用新模型。" : "配置保存失败。"}
-          />
+          <Notice tone={saveStatus === "ok" ? "success" : "error"}>
+            {saveStatus === "ok" ? "配置已保存，下一次调用会使用新模型。" : "配置保存失败。"}
+          </Notice>
         ) : null}
 
         {testStatus ? (
-          <Notice
-            ok={testStatus === "ok"}
-            message={`${testTargetLabel(testTarget)}测试${
+          <Notice tone={testStatus === "ok" ? "success" : "error"}>
+            {`${testTargetLabel(testTarget)}测试${
               testStatus === "ok" ? "通过" : "失败"
             }：${testMessage || "-"}`}
-          />
+          </Notice>
         ) : null}
 
         {userStatus ? (
-          <Notice
-            ok={userStatus === "created"}
-            message={userStatus === "created" ? "用户已创建。" : "用户创建失败，请检查邮箱是否重复。"}
-          />
+          <Notice tone={userStatus === "created" ? "success" : "error"}>
+            {userStatus === "created" ? "用户已创建。" : "用户创建失败，请检查邮箱是否重复。"}
+          </Notice>
         ) : null}
 
         <form
@@ -397,22 +393,6 @@ function StatusPill({ label, value, active }: { label: string; value: string; ac
   );
 }
 
-/** 渲染 Notice 组件，集中展示notice所需的数据、状态和操作入口。 */
-function Notice({ ok, message }: { ok: boolean; message: string }) {
-  const Icon = ok ? CheckCircle2 : AlertCircle;
-  return (
-    <div
-      className={`flex items-start gap-3 rounded-md border p-4 text-sm ${
-        ok
-          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-          : "border-rose-200 bg-rose-50 text-rose-800"
-      }`}
-    >
-      <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-      <span>{message}</span>
-    </div>
-  );
-}
 
 /** 渲染 TextInput 组件，集中展示文本input所需的数据、状态和操作入口。 */
 function TextInput({

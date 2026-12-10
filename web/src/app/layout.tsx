@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { AppShell, type ShellUser } from "@/components/app-shell/app-shell";
 import { TaskBadge, TaskBadgeSkeleton } from "@/components/app-shell/task-badge";
+import { FormSubmitGuard } from "@/components/ui/form-submit-guard";
 import { getCurrentUser } from "@/lib/api";
 import { getAuthToken } from "@/lib/session";
 import "./globals.css";
@@ -34,6 +35,7 @@ export default async function RootLayout({
   return (
     <html lang="zh-CN" className="h-full antialiased">
       <body className="min-h-full">
+        <FormSubmitGuard />
         <AppShell user={user} taskBadge={taskBadge}>
           {children}
         </AppShell>

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { API_BASE_URL } from "@/lib/api";
 import { authHeaders } from "@/lib/session";
+import { emptyToNull, toNonNegativeInt } from "@/lib/bff";
 
 const skuUpdateSchema = z.object({
   sku_code: z.string().min(1),
@@ -44,15 +45,4 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   redirect(`/products/${id}?tab=overview&sku=updated`);
-}
-
-/** 空状态到null，把不可信表单或 JSON 值转换为页面逻辑可安全使用的类型。 */
-function emptyToNull(value?: string): string | null {
-  return value && value.trim() ? value.trim() : null;
-}
-
-/** 到nonnegativeint，封装当前页面重复使用的转换或展示规则，并统一处理空值边界。 */
-function toNonNegativeInt(value?: string): number {
-  const number = Number(value ?? 0);
-  return Number.isFinite(number) && number > 0 ? Math.floor(number) : 0;
 }

@@ -169,7 +169,8 @@ function fieldsOf(form: HTMLFormElement) {
   return Array.from(form.elements)
     .filter(
       (el): el is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement =>
-        (el instanceof HTMLInputElement && !SKIP_INPUT_TYPES.has(el.type)) ||
+        // 隐藏字段默认不暂存（多是服务端给的 id）；带 data-draft 的隐藏字段（如分镜编辑器的 scenes_json）要暂存。
+        (el instanceof HTMLInputElement && (!SKIP_INPUT_TYPES.has(el.type) || (el.type === "hidden" && "draft" in el.dataset))) ||
         el instanceof HTMLSelectElement ||
         el instanceof HTMLTextAreaElement,
     )
@@ -198,10 +199,16 @@ export function restoreForms(panel: HTMLElement, saved: SavedForms) {
         el.checked = entry[2];
       } else {
         el.value = entry[1];
+        // 受控组件（如分镜编辑器）的隐藏字段改值后要通知它同步自己的 state，否则下次渲染会被旧值盖回去。
+        if (el instanceof HTMLInputElement && el.type === "hidden") el.dispatchEvent(new Event(DRAFT_RESTORED_EVENT));
+        // 联动下拉（店铺/商品）的选中值存在组件 state 里，补发 change 让它跟上。
+        if (el instanceof HTMLSelectElement) el.dispatchEvent(new Event("change", { bubbles: true }));
       }
     });
   });
 }
+
+export const DRAFT_RESTORED_EVENT = "draft-restored";
 
 export function safeStorage<T>(fn: () => T): T | null {
   try {

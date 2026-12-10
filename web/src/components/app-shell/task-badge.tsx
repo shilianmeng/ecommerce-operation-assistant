@@ -4,7 +4,7 @@ import { getAgentApprovals, getAgentTasks } from "@/lib/api";
 import { resolveWorkspaceId } from "@/lib/workspace";
 
 /**
- * 后台任务角标：汇总当前 Workspace 的 Agent 任务（进行中 / 待审批），点开进入 Agent 中心任务区。
+ * 后台任务角标：汇总当前 Workspace 的 Agent 任务（进行中 / 待审批），有待审批时点开进审批，否则进任务列表。
  * 只复用已有的 Agent 任务/审批接口；在 layout 里包 Suspense，接口慢时页面先出、角标后到。
  * 没有当前 Workspace 或接口不可用时不显示。
  */
@@ -23,7 +23,7 @@ export async function TaskBadge() {
   const total = active + awaitingApproval;
   return (
     <Link
-      href="/agent#task-center"
+      href={awaitingApproval > 0 ? "/agent?tab=approvals" : "/agent?tab=tasks"}
       className="inline-flex h-9 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
       title="后台任务"
     >

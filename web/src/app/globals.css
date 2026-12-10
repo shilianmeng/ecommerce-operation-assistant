@@ -49,3 +49,11 @@ textarea {
 .drawer-body > form > div:first-child:has(h2) {
   display: none;
 }
+
+/* 原生表单提交后、页面跳转前：提交按钮变灰且不能再点（配合 FormSubmitGuard 防重复提交）。 */
+form[data-submitting="true"] button[type="submit"],
+form[data-submitting="true"] button:not([type]) {
+  cursor: progress;
+  opacity: 0.6;
+  pointer-events: none;
+}

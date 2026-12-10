@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { API_BASE_URL } from "@/lib/api";
 import { authHeaders } from "@/lib/session";
+import { emptyToNull } from "@/lib/bff";
 
 const performanceRecordSchema = z.object({
   ad_experiment_id: z.string().optional(),
@@ -57,10 +58,6 @@ export async function POST(request: Request, context: RouteContext) {
   redirect(`/products/${id}?tab=review`);
 }
 
-/** 空状态到null，把不可信表单或 JSON 值转换为页面逻辑可安全使用的类型。 */
-function emptyToNull(value?: string): string | null {
-  return value && value.trim() ? value.trim() : null;
-}
 
 /** 到数值，封装当前页面重复使用的转换或展示规则，并统一处理空值边界。 */
 function toNumber(value?: string): number | null {
@@ -70,5 +67,3 @@ function toNumber(value?: string): number | null {
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
-
-

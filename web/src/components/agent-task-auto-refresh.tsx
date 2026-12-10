@@ -1,20 +1,21 @@
-"use client";
+import { StatusWatcher } from "@/components/status-watcher";
 
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-
-
-/** 渲染 AgentTaskAutoRefresh 组件，集中展示Agent任务自动刷新所需的数据、状态和操作入口。 */
-export function AgentTaskAutoRefresh({ active }: { active: boolean }) {
-  const router = useRouter();
-
-  useEffect(() => {
-    if (!active) {
-      return;
-    }
-    const timer = window.setInterval(() => router.refresh(), 2000);
-    return () => window.clearInterval(timer);
-  }, [active, router]);
-
-  return null;
+/** 有任务在排队或执行时，每 3 秒只查一次任务和审批状态，变了才刷新 Agent 中心。 */
+export function AgentTaskAutoRefresh({
+  workspaceId,
+  active,
+  initialSignature,
+}: {
+  workspaceId: number;
+  active: boolean;
+  initialSignature: string;
+}) {
+  return (
+    <StatusWatcher
+      url={`/agent/tasks/status?workspace=${workspaceId}`}
+      initialSignature={initialSignature}
+      active={active}
+      intervalMs={3000}
+    />
+  );
 }

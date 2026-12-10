@@ -1,4 +1,5 @@
 import type { CreativePlan } from "@/types";
+import { planList, planText } from "@/lib/plan-content";
 
 type MainImagePlanEditFormProps = {
   productId: number;
@@ -100,17 +101,4 @@ export function MainImagePlanEditForm({ productId, plan }: MainImagePlanEditForm
       </button>
     </form>
   );
-}
-
-/** 方案文本，把不可信表单或 JSON 值转换为页面逻辑可安全使用的类型。 */
-function planText(content: Record<string, unknown>, key: string): string {
-  const value = content[key];
-  return typeof value === "string" ? value : "";
-}
-
-/** 方案列表，把不可信表单或 JSON 值转换为页面逻辑可安全使用的类型。 */
-function planList(content: Record<string, unknown>, key: string): string[] {
-  const value = content[key];
-  // content 可能来自旧数据或人工编辑，读取列表字段时做类型收窄，坏值只显示为空。
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }

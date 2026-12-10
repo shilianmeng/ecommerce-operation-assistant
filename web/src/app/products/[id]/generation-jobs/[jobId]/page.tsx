@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 
 import { getProduct } from "@/lib/api";
 import type { GenerationJob } from "@/types";
+import { absoluteMediaUrl, jobResultUrl } from "@/lib/plan-content";
+import { StructuredView } from "@/components/ui/structured-view";
 
 type GenerationJobDetailPageProps = {
   params: Promise<{ id: string; jobId: string }>;
@@ -148,8 +150,8 @@ export default async function GenerationJobDetailPage({ params }: GenerationJobD
         <JobEventTimeline job={job} />
 
         <section className="grid gap-4 lg:grid-cols-2">
-          <JsonPanel title="任务结果 JSON" value={job.result} />
-          <JsonPanel title="关联方案 JSON" value={creativePlan?.content ?? {}} />
+          <InfoSection title="任务结果"><StructuredView value={job.result} emptyText="还没有结果" /></InfoSection>
+          <InfoSection title="关联方案"><StructuredView value={creativePlan?.content ?? {}} emptyText="没有关联方案" /></InfoSection>
         </section>
       </div>
     </main>
@@ -232,17 +234,16 @@ function generationJobStatusLabel(status: GenerationJob["status"]): string {
   return labels[status];
 }
 
-/** 渲染 JsonPanel 组件，集中展示json面板所需的数据、状态和操作入口。 */
-function JsonPanel({ title, value }: { title: string; value: unknown }) {
+/** 带标题的信息块。 */
+function InfoSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="rounded-md border border-slate-200 bg-white p-4">
       <h2 className="text-sm font-semibold text-slate-950">{title}</h2>
-      <pre className="mt-3 max-h-[420px] overflow-auto rounded-md bg-slate-950 p-3 text-xs leading-5 text-slate-100">
-        {JSON.stringify(value, null, 2)}
-      </pre>
+      <div className="mt-3 max-h-[420px] overflow-auto">{children}</div>
     </section>
   );
 }
+
 
 /** 渲染 JobStatusBadge 组件，集中展示任务状态状态徽标所需的数据、状态和操作入口。 */
 function JobStatusBadge({ job }: { job: GenerationJob }) {
@@ -266,20 +267,4 @@ function JobStatusBadge({ job }: { job: GenerationJob }) {
       {statusLabels[job.status]}
     </span>
   );
-}
-
-/** 任务结果URL，封装当前页面重复使用的转换或展示规则，并统一处理空值边界。 */
-function jobResultUrl(job: GenerationJob): string | null {
-  const value = job.result.url;
-  // 生成结果可能来自不同 worker 或历史数据，详情页只认可明确的字符串 URL。
-  return typeof value === "string" && value ? value : null;
-}
-
-/** 绝对地址媒体URL，封装当前页面重复使用的转换或展示规则，并统一处理空值边界。 */
-function absoluteMediaUrl(url: string): string {
-  // worker 可返回完整 URL 或后端媒体相对路径；展示层统一补齐 API 域名，不改写入库结果。
-  if (url.startsWith("http://") || url.startsWith("https://")) {
-    return url;
-  }
-  return `${process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:8000"}${url}`;
 }
