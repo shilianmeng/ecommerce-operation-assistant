@@ -1,5 +1,4 @@
 import {
-  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Boxes,
@@ -13,6 +12,7 @@ import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { InventoryLevelPanel } from "@/components/charts/inventory-level-panel";
 import { InventoryAdvicePanel } from "@/components/inventory-advice-panel";
 import { getCurrentUser, getProducts, getStore, getStoreInventoryMovements, getStoreInventorySummary } from "@/lib/api";
 import { getAuthToken } from "@/lib/session";
@@ -99,42 +99,7 @@ export default async function StorePage({ params, searchParams }: StorePageProps
 
         <StoreWorkflowPanel steps={workflowSteps} />
 
-        {lowStockRows.length > 0 ? (
-          <section className="rounded-md border border-amber-200 bg-amber-50 p-5">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-              <div className="flex gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-amber-100 text-amber-800">
-                  <AlertTriangle className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <h2 className="text-base font-semibold text-slate-950">库存异常提示</h2>
-                  <p className="mt-1 text-sm text-amber-900">
-                    {lowStockRows.length} 个 SKU 可用库存已低于或等于预警线，建议优先补货或调整投放节奏。
-                  </p>
-                </div>
-              </div>
-              <Link
-                href={`/stores/${store.id}?inventory=low`}
-                className="inline-flex h-9 w-fit items-center rounded-md bg-amber-900 px-3 text-sm font-medium text-white hover:bg-amber-800"
-              >
-                只看低库存
-              </Link>
-            </div>
-            <div className="mt-4 grid gap-2 md:grid-cols-2">
-              {lowStockRows.slice(0, 4).map((row) => (
-                <Link
-                  key={row.sku_id}
-                  href={`/products/${row.product_id}?tab=overview`}
-                  className="rounded-md border border-amber-200 bg-white px-3 py-2 text-sm hover:bg-amber-50"
-                >
-                  <span className="font-medium text-slate-950">{row.product_name}</span>
-                  <span className="ml-2 text-slate-600">{row.sku_code}</span>
-                  <span className="ml-2 text-amber-800">可用 {row.available_quantity}</span>
-                </Link>
-              ))}
-            </div>
-          </section>
-        ) : null}
+        <InventoryLevelPanel storeId={store.id} rows={inventorySummary?.rows ?? []} />
 
         <InventoryWorkflowPanel storeId={store.id} inventoryRows={inventorySummary?.rows ?? []} lowStockRows={lowStockRows} />
 
@@ -176,7 +141,7 @@ export default async function StorePage({ params, searchParams }: StorePageProps
           </div>
         </section>
 
-        <section className="rounded-md border border-slate-200 bg-white p-5">
+        <section id="inventory-list" className="scroll-mt-24 rounded-md border border-slate-200 bg-white p-5">
           <div className="flex items-center justify-between gap-4">
             <div>
               <h2 className="text-lg font-semibold">库存概览</h2>

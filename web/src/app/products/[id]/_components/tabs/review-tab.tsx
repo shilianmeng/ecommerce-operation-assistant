@@ -1,11 +1,12 @@
 import { Megaphone } from "lucide-react";
 
+import { PerformanceTrendPanel } from "@/components/charts/performance-trend-panel";
 import { PerformanceImportForm } from "@/components/performance-import-form";
 import { PerformanceRecordForm } from "@/components/performance-record-form";
 import { ReviewReportEditForm } from "@/components/review-report-edit-form";
 
 import { ReviewList } from "../common";
-import { PerformanceImportAlert, PerformanceSummaryCards, PerformanceTrendPanel } from "../performance";
+import { PerformanceImportAlert, PerformanceSummaryCards } from "../performance";
 import { adExperimentTitle, creativePlanTitle, formatDecimal, formatMoney, formatPercent, promotionLinkTitle, summarizePerformance } from "../../_lib/product-detail";
 import type { ProductTabProps } from "../../_lib/product-detail";
 
@@ -15,7 +16,7 @@ export function ReviewTab({ product, canEdit, resolvedSearchParams }: ProductTab
   const performanceRecords = [...product.performance_records].sort((a, b) => b.id - a.id).slice(0, 5);
   const latestReviewReport = [...product.review_reports].sort((a, b) => b.id - a.id)[0];
   return (
-    <section className="grid gap-6 lg:grid-cols-[420px_1fr]">
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[420px_minmax(0,1fr)]">
       <div className="grid gap-6">
         <div className="rounded-md border border-slate-200 bg-white p-6">
           <PerformanceRecordForm
@@ -32,7 +33,7 @@ export function ReviewTab({ product, canEdit, resolvedSearchParams }: ProductTab
         </div>
       </div>
 
-      <div className="rounded-md border border-slate-200 bg-white p-6">
+      <div className="min-w-0 rounded-md border border-slate-200 bg-white p-6">
         <PerformanceImportAlert
           count={resolvedSearchParams?.count}
           importStatus={resolvedSearchParams?.import}
