@@ -88,7 +88,7 @@ export function ListItem({ href, selected, children }: { href: string; selected:
       <Link
         href={href}
         aria-current={selected ? "true" : undefined}
-        className={`block rounded-md border p-3 transition ${selected ? "border-slate-200 bg-white lg:border-cyan-600 lg:bg-cyan-50/50" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"}`}
+        className={`block rounded-md border p-3 transition ${selected ? "border-slate-200 bg-white lg:border-indigo-600 lg:bg-indigo-50/50" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"}`}
       >
         {children}
       </Link>

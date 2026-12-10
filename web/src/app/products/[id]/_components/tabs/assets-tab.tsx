@@ -184,7 +184,7 @@ export function AssetsTab({ product, canEdit, resolvedSearchParams }: ProductTab
                     </label>
                     <button
                       type="submit"
-                      className="h-9 w-fit rounded-md bg-slate-950 px-3 text-xs font-semibold text-white hover:bg-slate-800"
+                      className="h-9 w-fit rounded-md bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700"
                     >
                       保存评价
                     </button>

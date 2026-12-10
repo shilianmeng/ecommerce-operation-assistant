@@ -15,6 +15,8 @@ const RESULT_MESSAGES: Record<string, { tone: "success" | "error"; text: string 
   role_updated: { tone: "success", text: "角色已修改，马上生效。" },
   disabled: { tone: "success", text: "账号已停用，对方不能再登录或操作。需要时可以重新启用。" },
   enabled: { tone: "success", text: "账号已启用。" },
+  password_updated: { tone: "success", text: "密码已重置，下次登录请使用新密码。" },
+  invalid_password: { tone: "error", text: "密码需为 8–128 位；重置密码时，两次输入必须一致，请重新填写。" },
   update_failed: { tone: "error", text: "修改没有成功，请刷新后重试。" },
 };
 
@@ -62,7 +64,7 @@ function UserManagementPanel({ users, currentUserId }: { users: UserAccount[]; c
         <SectionTitle
           icon={<Users className="h-5 w-5" aria-hidden="true" />}
           title="添加用户"
-          subtitle="不填初始密码的账号暂时不能登录"
+          subtitle="初始密码必填，长度为 8–128 位；创建后可在下方重置"
           tone="bg-sky-700"
         />
         <form action="/settings/users/create" method="post" className="mt-5 grid gap-4 lg:grid-cols-[1fr_1fr_180px_180px_auto] lg:items-end">
@@ -75,13 +77,16 @@ function UserManagementPanel({ users, currentUserId }: { users: UserAccount[]; c
               name="password"
               type="password"
               minLength={8}
-              placeholder="可留空"
-              className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+              maxLength={128}
+              required
+              autoComplete="new-password"
+              placeholder="至少 8 位"
+              className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
             />
           </label>
           <button
             type="submit"
-            className="inline-flex h-11 items-center justify-center rounded-md bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800"
+            className="inline-flex h-11 items-center justify-center rounded-md bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"
           >
             添加用户
           </button>
@@ -111,6 +116,20 @@ function UserManagementPanel({ users, currentUserId }: { users: UserAccount[]; c
                 ) : (
                   <UserActions user={user} />
                 )}
+                <details className="shrink-0 md:max-w-xs">
+                  <summary className="cursor-pointer text-sm font-medium text-indigo-700">重置密码</summary>
+                  <form action="/settings/users/update" method="post" className="mt-3 grid gap-3 rounded-md border border-slate-200 bg-slate-50 p-3">
+                    <input type="hidden" name="user_id" value={user.id} />
+                    <p className="text-xs text-slate-500">为 {user.display_name} 设置新密码</p>
+                    <label className="grid gap-1 text-sm">新密码
+                      <input name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={128} className="h-9 min-w-0 rounded-md border border-slate-200 bg-white px-2" />
+                    </label>
+                    <label className="grid gap-1 text-sm">再次输入新密码
+                      <input name="password_confirm" type="password" autoComplete="new-password" required minLength={8} maxLength={128} className="h-9 min-w-0 rounded-md border border-slate-200 bg-white px-2" />
+                    </label>
+                    <button type="submit" className="btn-primary">确认重置密码</button>
+                  </form>
+                </details>
               </li>
             ))}
           </ul>
@@ -133,7 +152,7 @@ function UserActions({ user }: { user: UserAccount }) {
           name="role"
           defaultValue={user.role}
           aria-label={`${user.display_name}的角色`}
-          className="h-10 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+          className="h-10 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
         >
           {ROLES.map((role) => (
             <option key={role.key} value={role.key}>
@@ -156,7 +175,7 @@ function UserActions({ user }: { user: UserAccount }) {
           type="submit"
           aria-label={`${isActive ? "停用" : "启用"}${user.display_name}`}
           className={`h-10 whitespace-nowrap rounded-md border bg-white px-3 font-medium ${
-            isActive ? "border-rose-200 text-rose-700 hover:bg-rose-50" : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+            isActive ? "border-rose-200 text-rose-700 hover:bg-rose-50" : "border-slate-200 text-slate-700 hover:bg-slate-50"
           }`}
         >
           {isActive ? "停用" : "启用"}

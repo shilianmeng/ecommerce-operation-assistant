@@ -66,7 +66,7 @@ export function TextInput({
         required={required}
         defaultValue={defaultValue}
         placeholder={placeholder}
-        className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+        className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
       />
     </label>
   );
@@ -90,7 +90,7 @@ export function NumberInput({
         type="number"
         min="1"
         defaultValue={defaultValue}
-        className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+        className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
       />
     </label>
   );
@@ -112,7 +112,7 @@ export function ProviderSelect({
       <select
         name={name}
         defaultValue={defaultValue || "dashscope"}
-        className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+        className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
       >
         <option value="dashscope">DashScope / 通义万相</option>
         <option value="jimeng">Jimeng / 即梦</option>
@@ -130,7 +130,7 @@ export function RoleSelect() {
       <select
         name="role"
         defaultValue="operator"
-        className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+        className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
       >
         {ROLES.map((role) => (
           <option key={role.key} value={role.key}>
@@ -152,7 +152,7 @@ export function SecretInput({ label, name, masked }: { label: string; name: stri
         name={name}
         type="password"
         placeholder={masked ? `当前：${masked}，留空则保持不变` : "粘贴 API Key"}
-        className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+        className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
       />
     </label>
   );

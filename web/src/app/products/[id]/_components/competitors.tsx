@@ -165,7 +165,7 @@ export function CompetitorMonitorPanel({
                   <form action={`/products/${productId}/competitor-monitors/${monitor.id}/run`} method="post">
                     <button
                       type="submit"
-                      className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-slate-950 px-3 text-xs font-semibold text-white transition hover:bg-slate-800"
+                      className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-indigo-600 px-3 text-xs font-semibold text-white transition hover:bg-indigo-700"
                     >
                       <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                       检查

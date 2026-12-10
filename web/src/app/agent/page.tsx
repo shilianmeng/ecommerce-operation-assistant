@@ -135,7 +135,7 @@ export default async function AgentCenter({ searchParams }: AgentCenterProps) {
                 <Link
                   href={agentUrl({ tab: item.key, workspaceId })}
                   aria-current={item.key === tab ? "page" : undefined}
-                  className={`inline-flex h-10 items-center gap-1.5 border-b-2 px-2.5 text-sm font-medium sm:px-3 ${item.key === tab ? "border-cyan-700 text-cyan-800" : "border-transparent text-slate-600 hover:text-slate-950"}`}
+                  className={`inline-flex h-10 items-center gap-1.5 border-b-2 px-2.5 text-sm font-medium sm:px-3 ${item.key === tab ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-600 hover:text-slate-950"}`}
                 >
                   {item.label}
                   {item.count ? <span className={`rounded px-1.5 py-0.5 text-xs ${item.tone}`}>{item.key === "tasks" ? `进行中 ${item.count}` : item.count}</span> : null}
@@ -145,7 +145,7 @@ export default async function AgentCenter({ searchParams }: AgentCenterProps) {
           </ul>
         </nav>
 
-        {tab === "approvals" ? <ApprovalsTab approvals={approvals} tasks={tasks} workflowTitles={workflowTitles} workspaceId={workspaceId} selectedId={query.approval} canEdit={canEdit} /> : null}
+        {tab === "approvals" ? <ApprovalsTab approvals={approvals} tasks={tasks} products={products} stores={stores} workflowTitles={workflowTitles} workspaceId={workspaceId} selectedId={query.approval} canEdit={canEdit} /> : null}
         {tab === "tasks" ? <TasksTab tasks={tasks} approvals={approvals} products={products} stores={stores} workflowTitles={workflowTitles} workspaceId={workspaceId} selectedId={query.task} canEdit={canEdit} /> : null}
         {tab === "new" ? <NewTaskTab workflows={catalog?.workflows ?? []} products={products} stores={stores} workspaceId={workspaceId} canEdit={canEdit} restoreDraft={failed} /> : null}
         {tab === "memory" ? <MemoryTab memories={memories} workspaceId={workspaceId} canEdit={canEdit} restoreDraft={failed} /> : null}

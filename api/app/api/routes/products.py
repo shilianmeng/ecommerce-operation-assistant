@@ -62,6 +62,7 @@ from app.schemas import (
     ProductDiagnosisRead,
     ProductDiagnosisUpdate,
     ProductDetail,
+    ProductListRead,
     ProductRead,
     ProductSkuCreate,
     ProductSkuDetail,
@@ -73,6 +74,7 @@ from app.schemas import (
     ReviewReportUpdate,
 )
 from app.services.ad_experiment_stats import build_ad_experiment_dashboard
+from app.services.product_operations import product_operations
 from app.services.ad_experiments import build_ad_experiment_payload
 from app.services.competitor_monitoring import next_check_time, run_competitor_monitor
 from app.services.creative_plans import generate_main_image_plans, generate_video_script_plans
@@ -246,21 +248,28 @@ def resolve_promotion_tracking_code(
     return promotion_link.id
 
 
-@router.get("", response_model=list[ProductRead])
+@router.get("", response_model=list[ProductListRead])
 def list_products(
     db: SessionDep,
     _current_user: Annotated[User, Depends(require_view_permission)],
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
-) -> list[Product]:
+) -> list[dict]:
     """处理查询products接口；完成身份、Workspace、资源归属和输入校验后返回结构化结果。"""
     # 先完成认证、Workspace 与资源归属校验，再进入会产生副作用的服务调用。
-    statement = select(Product)
+    statement = select(Product).options(
+        selectinload(Product.skus).selectinload(ProductSku.inventory_item),
+        selectinload(Product.performance_records),
+        selectinload(Product.ad_experiments),
+    )
     workspace_id = db.info.get("workspace_id")
     if workspace_id is not None:
         statement = statement.where(Product.workspace_id == workspace_id)
     statement = statement.order_by(Product.created_at.desc()).offset(offset).limit(limit)
-    return list(db.scalars(statement).all())
+    return [
+        {**ProductRead.model_validate(product).model_dump(), "operations": product_operations(product)}
+        for product in db.scalars(statement).all()
+    ]
 
 
 @router.post("", response_model=ProductRead, status_code=status.HTTP_201_CREATED)

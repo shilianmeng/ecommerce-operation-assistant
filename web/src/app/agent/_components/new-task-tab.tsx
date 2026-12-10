@@ -38,10 +38,10 @@ export function NewTaskTab({ workflows, products, stores, workspaceId, canEdit, 
               required
               disabled={!canEdit}
               placeholder="例如：检查这款商品近期的库存和经营风险，并给出下一步建议"
-              className="min-h-28 w-full rounded-md border border-slate-300 bg-white px-3 py-3 text-sm outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-100 disabled:bg-slate-100"
+              className="min-h-28 w-full rounded-md border border-slate-300 bg-white px-3 py-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:bg-slate-100"
             />
             <WorkflowContextSelectors optional requiredContext={[]} products={products} stores={stores} disabled={!canEdit} />
-            <button type="submit" disabled={!canEdit} className="inline-flex h-10 items-center gap-2 rounded-md bg-cyan-700 px-4 text-sm font-medium text-white hover:bg-cyan-800 disabled:cursor-not-allowed disabled:bg-slate-300">
+            <button type="submit" disabled={!canEdit} className="inline-flex h-10 items-center gap-2 rounded-md bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300">
               <Sparkles className="h-4 w-4" aria-hidden="true" />
               提交目标
             </button>

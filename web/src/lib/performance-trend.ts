@@ -6,12 +6,17 @@ export type TrendPeriod = {
   start: string;
   end: string;
   recordCount: number;
+  isDemo: boolean;
   spend: number | null;
   revenue: number | null;
   roi: number | null;
   ctr: number | null;
   conversionRate: number | null;
 };
+
+export function isDemoPerformanceRecord(record: PerformanceRecord): boolean {
+  return (record.notes ?? "").includes("演示数据");
+}
 
 /** 空字符串、null 和非数字都返回 null，和真实的 0 区分开。 */
 function toNumber(value: string | number | null): number | null {
@@ -59,6 +64,7 @@ export function buildTrendPeriods(records: PerformanceRecord[]): TrendPeriod[] {
       start: group[0].period_start,
       end: group[0].period_end,
       recordCount: group.length,
+      isDemo: group.some(isDemoPerformanceRecord),
       spend: sumKnown(group.map((record) => toNumber(record.spend))),
       revenue: sumKnown(group.map((record) => toNumber(record.revenue))),
       roi: ratio(group, (r) => toNumber(r.revenue), (r) => toNumber(r.spend), (r) => toNumber(r.roi)),

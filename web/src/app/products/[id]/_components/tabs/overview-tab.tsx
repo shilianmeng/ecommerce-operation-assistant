@@ -50,7 +50,7 @@ export function OverviewTab({ product, stores, canEdit, resolvedSearchParams, st
           editHref={canEdit ? `${overviewHref}&drawer=edit` : null}
         />
 
-        <div className="grid min-w-0 gap-6">
+        <div id="sku-inventory" className="grid min-w-0 scroll-mt-28 gap-6">
         <SkuInventoryPanel
           productId={product.id}
           skus={product.skus ?? []}

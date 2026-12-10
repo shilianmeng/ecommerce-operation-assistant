@@ -2,8 +2,9 @@ import Link from "next/link";
 
 import { ApprovalReviewForm } from "@/components/approval-review-form";
 import { agentUrl } from "@/lib/agent-url";
+import { parseApiDate } from "@/lib/api-date";
 import { ACTION_LABELS } from "@/lib/field-labels";
-import type { AgentApproval, AgentTask } from "@/types";
+import type { AgentApproval, AgentTask, Product, Store } from "@/types";
 
 import { EmptyText, ListItem, MasterDetail, RiskBadge, formatDate } from "./shared";
 
@@ -15,6 +16,8 @@ export function ApprovalsTab({
   workspaceId,
   selectedId,
   canEdit,
+  products,
+  stores,
 }: {
   approvals: AgentApproval[];
   tasks: AgentTask[];
@@ -22,6 +25,8 @@ export function ApprovalsTab({
   workspaceId: number;
   selectedId?: string;
   canEdit: boolean;
+  products: Product[];
+  stores: Store[];
 }) {
   // 先来的排前面：新审批到达时默认选中的那条不变，不会把正在改的内容换掉。
   const ordered = [...approvals].sort((a, b) => a.id - b.id);
@@ -29,6 +34,14 @@ export function ApprovalsTab({
 
   const selected = selectedId ? ordered.find((item) => String(item.id) === selectedId) : ordered[0];
   const taskById = new Map(tasks.map((task) => [task.id, task]));
+  const task = selected ? taskById.get(selected.task_id) : undefined;
+  const productId = Number(task?.context_scope.product_id);
+  const storeId = Number(task?.context_scope.store_id);
+  const product = products.find((item) => item.id === productId);
+  const store = stores.find((item) => item.id === storeId);
+  // 此组件只在服务端按请求渲染，到期状态以本次请求时间为准。
+  // eslint-disable-next-line react-hooks/purity
+  const expired = Boolean(selected?.expires_at && parseApiDate(selected.expires_at).getTime() <= Date.now());
   const titleOf = (approval: AgentApproval) => {
     const task = taskById.get(approval.task_id);
     return (task && workflowTitles.get(task.workflow_key)) ?? `任务 #${approval.task_id}`;
@@ -69,10 +82,19 @@ export function ApprovalsTab({
               </div>
               <RiskBadge level={selected.risk_level} />
             </div>
+            <div className="mt-4 rounded-md bg-slate-50 p-3 text-sm text-slate-700">
+              <p className="font-medium">批准后采用下方产出，并继续执行任务。</p>
+              <p className="mt-2 flex flex-wrap gap-2">涉及对象：
+                {productId ? <Link href={`/products/${productId}`} className="text-indigo-700 hover:underline">{product?.name ?? `商品 #${productId}`}</Link> : null}
+                {storeId ? <Link href={`/stores/${storeId}`} className="text-indigo-700 hover:underline">{store?.name ?? `店铺 #${storeId}`}</Link> : null}
+                {!productId && !storeId ? "当前工作区，详见任务上下文" : null}
+              </p>
+              {expired ? <p role="status" className="mt-2 text-rose-700">这条审批已到期，不能再批准或拒绝，请刷新列表或查看任务。</p> : null}
+            </div>
             <QualitySummary report={selected.request_payload.quality_report} />
             <div className="mt-4">
               {/* key 必须带审批编号：换一条时整张表单重建，不会把上一条的修改带过来。 */}
-              <ApprovalReviewForm key={selected.id} approvalId={selected.id} taskId={selected.task_id} workspaceId={workspaceId} draftOutput={selected.request_payload.draft_output} canEdit={canEdit} />
+              <ApprovalReviewForm key={selected.id} approvalId={selected.id} taskId={selected.task_id} workspaceId={workspaceId} draftOutput={selected.request_payload.draft_output} canEdit={canEdit && !expired} />
             </div>
           </section>
         ) : (

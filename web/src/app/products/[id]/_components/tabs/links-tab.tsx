@@ -22,7 +22,7 @@ export function LinksTab({ product, canEdit, resolvedSearchParams }: ProductTabP
             <form action={`/products/${product.id}/promotion-links/generate`} method="post" data-pending-text="正在生成推广链接…" className="mt-4">
             <button
               type="submit"
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700"
             >
               <LinkIcon className="h-4 w-4" aria-hidden="true" />
               生成链接

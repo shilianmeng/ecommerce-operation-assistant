@@ -45,7 +45,7 @@ def create_user(
         display_name=payload.display_name.strip(),
         role=payload.role,
         status=payload.status,
-        password_hash=hash_password(payload.password) if payload.password else None,
+        password_hash=hash_password(payload.password),
     )
     db.add(user)
     db.flush()

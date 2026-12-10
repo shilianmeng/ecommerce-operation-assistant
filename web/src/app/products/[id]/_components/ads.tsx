@@ -113,7 +113,7 @@ export function AdWorkflowPanel({ product }: { product: ProductDetail }) {
         </div>
         <Link
           href={nextStep.href}
-          className="inline-flex h-9 w-fit items-center gap-2 rounded-md bg-slate-950 px-3 text-xs font-semibold text-white hover:bg-slate-800"
+          className="inline-flex h-9 w-fit items-center gap-2 rounded-md bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700"
         >
           {nextStep.done ? "查看复盘" : "继续处理"}
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -174,7 +174,7 @@ export function AdLinkRecommendationPanel({
           href={bestLink.link.url}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-9 w-fit shrink-0 items-center gap-2 rounded-md bg-slate-950 px-3 text-xs font-semibold text-white hover:bg-slate-800"
+          className="inline-flex h-9 w-fit shrink-0 items-center gap-2 rounded-md bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700"
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           打开链接
@@ -215,7 +215,7 @@ export function AdAssetRecommendationPanel({
           href={absoluteMediaUrl(recommendation.asset.url)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-9 w-fit shrink-0 items-center gap-2 rounded-md bg-slate-950 px-3 text-xs font-semibold text-white hover:bg-slate-800"
+          className="inline-flex h-9 w-fit shrink-0 items-center gap-2 rounded-md bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700"
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
           打开素材

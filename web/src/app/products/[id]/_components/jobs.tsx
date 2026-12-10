@@ -43,7 +43,7 @@ export function GenerationJobSummary({
                   <input type="hidden" name="tab" value={activeTab} />
                   <button
                     type="submit"
-                    className="h-6 rounded-md bg-slate-950 px-2 text-xs font-medium text-white hover:bg-slate-800"
+                    className="h-6 rounded-md bg-indigo-600 px-2 text-xs font-medium text-white hover:bg-indigo-700"
                   >
                     重试
                   </button>

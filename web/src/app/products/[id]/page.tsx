@@ -150,7 +150,7 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
 
       <Drawer open={editDrawerOpen} title="编辑商品信息" description="调整基础信息后，再重新生成诊断和素材方向" closeHref={overviewHref}
         error={resolvedSearchParams?.product === "failed" ? "商品信息保存失败，请检查必填项和价格格式。" : null}>
-        <ProductEditForm product={product} canEdit={canEdit} />
+          <ProductEditForm product={product} stores={stores} canEdit={canEdit} />
       </Drawer>
       <Drawer open={skuDrawerOpen} title="新建 SKU" description="补齐规格、库存和预警线" closeHref={overviewHref}
         error={resolvedSearchParams?.sku === "failed" ? "SKU 没有创建成功，请检查编码是否重复、价格和库存格式。" : null}>

@@ -27,7 +27,7 @@ export function CreativePlanStatusActions({ canEdit = true, plan, productId, tab
             type="submit"
             name="status"
             value="selected"
-            className="h-7 rounded-md bg-emerald-600 px-2.5 text-xs font-medium text-white transition hover:bg-emerald-700"
+            className="h-7 rounded-md bg-indigo-600 px-2.5 text-xs font-medium text-white transition hover:bg-indigo-600"
           >
             选中
           </button>

@@ -14,6 +14,8 @@ const productUpdateSchema = z.object({
   target_audience: z.string().optional(),
   selling_points: z.string().optional(),
   product_url: z.string().optional(),
+  store_id: z.string().regex(/^\d*$/).optional(),
+  external_product_id: z.string().max(120).optional(),
 });
 
 type RouteContext = {
@@ -40,6 +42,8 @@ export async function POST(request: Request, context: RouteContext) {
       target_audience: emptyToNull(values.target_audience),
       selling_points: formLines(values.selling_points),
       product_url: emptyToNull(values.product_url),
+      ...(values.store_id !== undefined ? { store_id: values.store_id ? Number(values.store_id) : null } : {}),
+      ...(values.external_product_id !== undefined ? { external_product_id: emptyToNull(values.external_product_id) } : {}),
     }),
   });
 

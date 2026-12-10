@@ -87,7 +87,7 @@ export default async function GenerationJobDetailPage({ params }: GenerationJobD
                 <input type="hidden" name="tab" value="jobs" />
                 <button
                   type="submit"
-                  className="inline-flex h-9 items-center gap-2 rounded-md bg-slate-950 px-3 text-xs font-semibold text-white hover:bg-slate-800"
+                  className="inline-flex h-9 items-center gap-2 rounded-md bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   重试任务

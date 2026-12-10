@@ -37,7 +37,7 @@ export function PromotionLinkCreateForm({ canEdit, productId }: { canEdit: boole
         <input
           name="label"
           required
-          className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+          className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
           placeholder="例如：6月短视频A组链接"
         />
       </label>
@@ -48,7 +48,7 @@ export function PromotionLinkCreateForm({ canEdit, productId }: { canEdit: boole
           name="url"
           required
           type="url"
-          className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+          className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
           placeholder="https://..."
         />
       </label>
@@ -59,7 +59,7 @@ export function PromotionLinkCreateForm({ canEdit, productId }: { canEdit: boole
           <select
             name="link_type"
             defaultValue="landing"
-            className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+            className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
           >
             <option value="landing">承接页</option>
             <option value="tracking">投放追踪</option>
@@ -72,7 +72,7 @@ export function PromotionLinkCreateForm({ canEdit, productId }: { canEdit: boole
           <span className="text-sm font-medium text-slate-700">场景</span>
           <input
             name="scenario"
-            className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+            className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
             placeholder="短视频投放"
           />
         </label>
@@ -83,14 +83,14 @@ export function PromotionLinkCreateForm({ canEdit, productId }: { canEdit: boole
         <textarea
           name="note"
           rows={3}
-          className="mt-2 w-full resize-y rounded-md border border-slate-200 bg-white px-3 py-3 text-sm text-slate-950 outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-100"
+          className="mt-2 w-full resize-y rounded-md border border-slate-200 bg-white px-3 py-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
           placeholder="记录链接来源、投放人群、素材版本或活动周期"
         />
       </label>
 
       <button
         type="submit"
-        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
+        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700"
       >
         <ExternalLink className="h-4 w-4" aria-hidden="true" />
         保存链接
@@ -167,7 +167,7 @@ export function PromotionLinkCard({ link }: { link: PromotionLink }) {
               href={shortUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-8 w-fit items-center gap-1.5 rounded-md bg-slate-950 px-3 text-xs font-medium text-white hover:bg-slate-800"
+              className="inline-flex h-8 w-fit items-center gap-1.5 rounded-md bg-indigo-600 px-3 text-xs font-medium text-white hover:bg-indigo-700"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               打开短链

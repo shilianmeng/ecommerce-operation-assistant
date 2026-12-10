@@ -4,6 +4,8 @@ import { PerformanceTrendPanel } from "@/components/charts/performance-trend-pan
 import { PerformanceImportForm } from "@/components/performance-import-form";
 import { PerformanceRecordForm } from "@/components/performance-record-form";
 import { ReviewReportEditForm } from "@/components/review-report-edit-form";
+import { Notice } from "@/components/ui/notice";
+import { isDemoPerformanceRecord } from "@/lib/performance-trend";
 
 import { ReviewList } from "../common";
 import { PerformanceImportAlert, PerformanceSummaryCards } from "../performance";
@@ -39,6 +41,7 @@ export function ReviewTab({ product, canEdit, resolvedSearchParams }: ProductTab
           importStatus={resolvedSearchParams?.import}
           performanceStatus={resolvedSearchParams?.performance}
         />
+        {product.performance_records.some(isDemoPerformanceRecord) ? <div className="mb-4"><Notice tone="warning">本商品含演示数据，以下汇总、趋势及基于这些数据生成的复盘不能代表真实业绩。</Notice></div> : null}
         <PerformanceSummaryCards summary={performanceSummary} />
         <PerformanceTrendPanel records={product.performance_records} />
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -52,7 +55,7 @@ export function ReviewTab({ product, canEdit, resolvedSearchParams }: ProductTab
             <form action={`/products/${product.id}/review-reports/generate`} method="post" data-pending-text="正在生成复盘报告，通常需要 20–60 秒，请不要关闭页面…">
             <button
               type="submit"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700"
             >
               <Megaphone className="h-4 w-4" aria-hidden="true" />
               生成复盘
@@ -115,6 +118,7 @@ export function ReviewTab({ product, canEdit, resolvedSearchParams }: ProductTab
                 >
                   <span className="text-slate-700">
                     {record.period_start} 至 {record.period_end}
+                    {isDemoPerformanceRecord(record) ? <span className="mt-1 block text-xs text-amber-700">演示数据</span> : null}
                   </span>
                   <span className="line-clamp-1 text-slate-600">
                     {adExperimentTitle(product.ad_experiments, record.ad_experiment_id)}

@@ -56,7 +56,12 @@ async function getOrFallback<T>(path: string, fallback: T, headers?: Record<stri
 
 /** 工作台和商品列表的商品池；导入或生成后要看到新状态，所以不缓存。 */
 export async function getProducts(): Promise<Product[]> {
-  return getOrFallback<Product[]>("/api/v1/products", []);
+  const products: Product[] = [];
+  for (let offset = 0; ; offset += 100) {
+    const page = await getOrFallback<Product[]>(`/api/v1/products?offset=${offset}&limit=100`, []);
+    products.push(...page);
+    if (page.length < 100) return products;
+  }
 }
 
 export async function getStores(): Promise<Store[]> {

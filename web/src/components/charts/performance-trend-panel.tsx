@@ -38,11 +38,12 @@ export function PerformanceTrendPanel({ records }: { records: PerformanceRecord[
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const periods = range > 0 ? all.slice(-range) : all;
+  const hasDemo = periods.some((period) => period.isDemo);
 
   if (all.length < 2) {
     return (
       <section className="mb-5 rounded-md border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center">
-        <h2 className="text-sm font-semibold text-slate-950">经营趋势</h2>
+        <h2 className="text-sm font-semibold text-slate-950">经营趋势{hasDemo ? " · 含演示数据" : ""}</h2>
         <p className="mt-1 text-sm text-slate-500">
           {all.length === 1
             ? "现在只有 1 期有效数据，再录入 1 期就能看趋势。"
@@ -56,7 +57,7 @@ export function PerformanceTrendPanel({ records }: { records: PerformanceRecord[
 
   const acrossYears = periods[0].end.slice(0, 4) !== periods[periods.length - 1].end.slice(0, 4);
   const labels = periods.map((period) => period.end.slice(acrossYears ? 2 : 5));
-  const titles = periods.map((period) => `${period.start} 至 ${period.end}`);
+  const titles = periods.map((period) => `${period.start} 至 ${period.end}${period.isDemo ? "（含演示数据）" : ""}`);
   const shared = { labels, tooltipTitles: titles, activeIndex, onActiveIndexChange: setActiveIndex };
   const options = [...RANGES.filter((size) => size < all.length), 0];
 
@@ -64,7 +65,7 @@ export function PerformanceTrendPanel({ records }: { records: PerformanceRecord[
     <section className="mb-5 rounded-md border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-950">经营趋势</h2>
+          <h2 className="text-sm font-semibold text-slate-950">经营趋势{hasDemo ? <span className="ml-2 rounded bg-amber-100 px-2 py-1 text-xs font-medium text-amber-800">含演示数据</span> : null}</h2>
           <p className="mt-1 text-xs text-slate-500">
             {periods[0].start} 至 {periods[periods.length - 1].end}，共 {periods.length} 期，横轴是每期的结束日期
           </p>
@@ -92,6 +93,8 @@ export function PerformanceTrendPanel({ records }: { records: PerformanceRecord[
           </div>
         ) : null}
       </div>
+
+      {hasDemo ? <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">当前范围含编造的演示数字，不能代表真实经营业绩。数据表中已逐期标记。</p> : null}
 
       {hasOverlappingPeriods(periods) ? (
         <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
@@ -156,6 +159,7 @@ export function PerformanceTrendPanel({ records }: { records: PerformanceRecord[
                 <tr key={period.key}>
                   <td className="whitespace-nowrap px-3 py-2">
                     {period.start} 至 {period.end}
+                    {period.isDemo ? <span className="ml-2 text-amber-700">含演示数据</span> : null}
                   </td>
                   <td className="px-3 py-2">{period.recordCount}</td>
                   <td className="px-3 py-2">{money(period.spend)}</td>

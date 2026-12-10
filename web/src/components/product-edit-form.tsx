@@ -1,6 +1,6 @@
 import { Save } from "lucide-react";
 
-import type { ProductDetail } from "@/types";
+import type { ProductDetail, Store } from "@/types";
 
 const platforms = [
   { label: "抖音电商", value: "douyin" },
@@ -16,10 +16,11 @@ const platforms = [
 type ProductEditFormProps = {
   canEdit?: boolean;
   product: ProductDetail;
+  stores: Store[];
 };
 
 /** 渲染 ProductEditForm 组件，集中展示商品编辑表单所需的数据、状态和操作入口。 */
-export function ProductEditForm({ canEdit = true, product }: ProductEditFormProps) {
+export function ProductEditForm({ canEdit = true, product, stores }: ProductEditFormProps) {
   return (
     <form action={`/products/${product.id}/update`} method="post" className="space-y-4">
       <div>
@@ -33,9 +34,21 @@ export function ProductEditForm({ canEdit = true, product }: ProductEditFormProp
           name="name"
           required
           defaultValue={product.name}
-          className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+          className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
         />
       </label>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-2 text-sm font-medium text-slate-700">所属店铺
+          <select name="store_id" defaultValue={product.store_id ?? ""} className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm">
+            <option value="">未绑定店铺</option>
+            {stores.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}
+          </select>
+        </label>
+        <label className="grid gap-2 text-sm font-medium text-slate-700">平台商品 ID
+          <input name="external_product_id" maxLength={120} defaultValue={product.external_product_id ?? ""} className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm" />
+        </label>
+      </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
@@ -43,7 +56,7 @@ export function ProductEditForm({ canEdit = true, product }: ProductEditFormProp
           <select
             name="platform"
             defaultValue={product.platform}
-            className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+            className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
           >
             {platforms.map((platform) => (
               <option key={platform.value} value={platform.value}>
@@ -58,7 +71,7 @@ export function ProductEditForm({ canEdit = true, product }: ProductEditFormProp
           <input
             name="category"
             defaultValue={product.category ?? ""}
-            className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+            className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
           />
         </label>
       </div>
@@ -70,7 +83,7 @@ export function ProductEditForm({ canEdit = true, product }: ProductEditFormProp
             name="price"
             inputMode="decimal"
             defaultValue={product.price ?? ""}
-            className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+            className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
           />
         </label>
 
@@ -80,7 +93,7 @@ export function ProductEditForm({ canEdit = true, product }: ProductEditFormProp
             name="cost"
             inputMode="decimal"
             defaultValue={product.cost ?? ""}
-            className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+            className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
           />
         </label>
       </div>
@@ -90,7 +103,7 @@ export function ProductEditForm({ canEdit = true, product }: ProductEditFormProp
         <input
           name="target_audience"
           defaultValue={product.target_audience ?? ""}
-          className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+          className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
         />
       </label>
 
@@ -100,7 +113,7 @@ export function ProductEditForm({ canEdit = true, product }: ProductEditFormProp
           name="selling_points"
           defaultValue={product.selling_points.join("\n")}
           rows={4}
-          className="mt-2 w-full resize-y rounded-md border border-slate-200 bg-white px-3 py-3 text-sm leading-6 text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+          className="mt-2 w-full resize-y rounded-md border border-slate-200 bg-white px-3 py-3 text-sm leading-6 text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
         />
       </label>
 
@@ -109,14 +122,14 @@ export function ProductEditForm({ canEdit = true, product }: ProductEditFormProp
         <input
           name="product_url"
           defaultValue={product.product_url ?? ""}
-          className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+          className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
         />
       </label>
 
       {canEdit ? (
         <button
         type="submit"
-        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
+        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700"
       >
         <Save className="h-4 w-4" aria-hidden="true" />
         保存商品

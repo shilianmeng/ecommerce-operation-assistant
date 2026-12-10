@@ -240,7 +240,7 @@ export default async function ModelSettingsPage({ searchParams }: ModelSettingsP
           <button
             type="submit"
             form="model-settings-form"
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-slate-950 px-5 text-sm font-semibold text-white hover:bg-slate-800"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-indigo-600 px-5 text-sm font-semibold text-white hover:bg-indigo-700"
           >
             <KeyRound className="h-4 w-4" aria-hidden="true" />
             保存配置

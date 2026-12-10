@@ -221,7 +221,7 @@ function StoreWorkflowPanel({ steps }: { steps: StoreWorkflowStep[] }) {
         </div>
         <Link
           href={nextStep.href}
-          className="inline-flex h-9 w-fit items-center gap-2 rounded-md bg-slate-950 px-3 text-sm font-medium text-white hover:bg-slate-800"
+          className="inline-flex h-9 w-fit items-center gap-2 rounded-md bg-indigo-600 px-3 text-sm font-medium text-white hover:bg-indigo-700"
         >
           继续处理
           <ArrowRight className="h-4 w-4" aria-hidden="true" />

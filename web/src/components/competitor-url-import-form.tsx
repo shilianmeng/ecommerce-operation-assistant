@@ -47,7 +47,7 @@ export function CompetitorUrlImportForm({ canEdit = true, productId }: Competito
           name="url"
           required
           type="url"
-          className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+          className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
           placeholder="https://..."
         />
       </label>
@@ -57,7 +57,7 @@ export function CompetitorUrlImportForm({ canEdit = true, productId }: Competito
         <select
           name="platform"
           defaultValue="douyin"
-          className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+          className="mt-2 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
         >
           {platforms.map((platform) => (
             <option key={platform.value} value={platform.value}>
@@ -69,7 +69,7 @@ export function CompetitorUrlImportForm({ canEdit = true, productId }: Competito
 
       <button
         type="submit"
-        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
+        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700"
       >
         <ScanSearch className="h-4 w-4" aria-hidden="true" />
         创建解析任务

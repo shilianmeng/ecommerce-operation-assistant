@@ -1,5 +1,6 @@
 import { Database, Download, Plus, Store as StoreIcon } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { ProductCreateForm } from "@/components/product-create-form";
 import { StoreCreateForm } from "@/components/store-create-form";
@@ -67,7 +68,9 @@ export default async function Home({ searchParams }: HomeProps) {
         {!canEdit ? <Notice tone="warning">当前账号为只读权限，只能查看数据，不能创建或导入。</Notice> : null}
       </div>
 
-      <PendingPanel products={products} stores={stores} canEdit={canEdit} />
+      <Suspense fallback={<p className="text-sm text-slate-500" role="status">正在整理待办…</p>}>
+        <PendingPanel products={products} canEdit={canEdit} />
+      </Suspense>
 
       <ProductPool
         basePath="/"

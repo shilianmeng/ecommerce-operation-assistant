@@ -9,6 +9,18 @@ export type Platform =
   | "other";
 
 export type Product = {
+  operations?: {
+    stage: string;
+    sku_count: number;
+    inventory_count: number;
+    available_quantity: number | null;
+    low_stock_count: number;
+    out_of_stock_count: number;
+    latest_period_start: string | null;
+    latest_period_end: string | null;
+    latest_roi: string | null;
+    latest_is_demo: boolean;
+  };
   id: number;
   store_id: number | null;
   name: string;

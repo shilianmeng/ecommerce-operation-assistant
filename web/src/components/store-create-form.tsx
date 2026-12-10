@@ -30,7 +30,7 @@ export function StoreCreateForm() {
         <input
           name="name"
           required
-          className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-cyan-600 focus:ring-4 focus:ring-cyan-100"
+          className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
           placeholder="例如：抖音旗舰店"
         />
       </label>
@@ -41,7 +41,7 @@ export function StoreCreateForm() {
           <select
             name="platform"
             defaultValue="douyin"
-            className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-cyan-600 focus:ring-4 focus:ring-cyan-100"
+            className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
           >
             {platforms.map((platform) => (
               <option key={platform.value} value={platform.value}>
@@ -55,7 +55,7 @@ export function StoreCreateForm() {
           <span className="text-sm font-medium text-slate-700">负责人</span>
           <input
             name="owner_name"
-            className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-cyan-600 focus:ring-4 focus:ring-cyan-100"
+            className="mt-2 h-11 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
             placeholder="运营负责人"
           />
         </label>
@@ -63,7 +63,7 @@ export function StoreCreateForm() {
 
       <button
         type="submit"
-        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
+        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700"
       >
         <Plus className="h-4 w-4" aria-hidden="true" />
         创建店铺

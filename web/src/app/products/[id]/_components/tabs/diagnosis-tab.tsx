@@ -22,7 +22,7 @@ export function DiagnosisTab({ product, canEdit }: ProductTabProps) {
             <form action={`/products/${product.id}/diagnoses/generate`} method="post" data-pending-text="正在生成诊断，通常需要 20–60 秒，请不要关闭页面…">
               <button
                 type="submit"
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700"
               >
                 <Brain className="h-4 w-4" aria-hidden="true" />
                 生成诊断
@@ -79,7 +79,7 @@ export function DiagnosisTab({ product, canEdit }: ProductTabProps) {
           <form action={`/products/${product.id}/creative-plans/main-images/generate`} method="post" data-pending-text="正在生成主图方案，通常需要 20–60 秒，请不要关闭页面…">
             <button
               type="submit"
-              className="mt-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-slate-950 px-3 text-xs font-semibold text-white transition hover:bg-slate-800"
+              className="mt-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-indigo-600 px-3 text-xs font-semibold text-white transition hover:bg-indigo-700"
             >
               <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
               生成主图
@@ -99,7 +99,7 @@ export function DiagnosisTab({ product, canEdit }: ProductTabProps) {
           <form action={`/products/${product.id}/creative-plans/video-scripts/generate`} method="post" data-pending-text="正在生成视频脚本，通常需要 20–60 秒，请不要关闭页面…">
             <button
               type="submit"
-              className="mt-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-slate-950 px-3 text-xs font-semibold text-white transition hover:bg-slate-800"
+              className="mt-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-md bg-indigo-600 px-3 text-xs font-semibold text-white transition hover:bg-indigo-700"
             >
               <Video className="h-3.5 w-3.5" aria-hidden="true" />
               生成脚本

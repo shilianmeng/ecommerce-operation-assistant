@@ -48,9 +48,13 @@ def get_current_user(
     try:
         payload = parse_access_token(token)
         user_id = int(payload.get("sub", 0))
-        user = ensure_user_can_login(db.get(User, user_id))
+        user = db.get(User, user_id)
     except (AuthTokenError, ValueError) as exc:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid auth token") from exc
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid auth token")
+    if user.status != "active":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User is disabled")
     return user
 
 

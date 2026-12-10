@@ -57,6 +57,23 @@ class ProductRead(ProductBase):
     updated_at: datetime
 
 
+class ProductOperationsRead(BaseModel):
+    stage: str
+    sku_count: int
+    inventory_count: int
+    available_quantity: int | None
+    low_stock_count: int
+    out_of_stock_count: int
+    latest_period_start: date | None
+    latest_period_end: date | None
+    latest_roi: Decimal | None
+    latest_is_demo: bool
+
+
+class ProductListRead(ProductRead):
+    operations: ProductOperationsRead
+
+
 class StoreBase(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     platform: Platform
@@ -875,7 +892,7 @@ class UserBase(BaseModel):
 
 
 class UserCreate(UserBase):
-    password: str | None = Field(default=None, min_length=8, max_length=128)
+    password: str = Field(min_length=8, max_length=128)
 
 
 class UserUpdate(BaseModel):

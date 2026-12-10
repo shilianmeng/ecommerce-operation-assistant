@@ -1,4 +1,6 @@
 import { Megaphone } from "lucide-react";
+import { Notice } from "@/components/ui/notice";
+import { isDemoPerformanceRecord } from "@/lib/performance-trend";
 
 import { AdAssetRecommendationPanel, AdExperimentPanel, AdLinkRecommendationPanel, AdObjectList, AdTextList, AdWorkflowPanel, BudgetPlan } from "../ads";
 import { PlanField } from "../common";
@@ -11,6 +13,7 @@ export function AdsTab({ product, adExperimentDashboard, canEdit, resolvedSearch
   const adExperiments = [...product.ad_experiments].sort((a, b) => b.id - a.id);
   return (
     <section className="rounded-md border border-slate-200 bg-white p-6">
+      {product.performance_records.some(isDemoPerformanceRecord) ? <div className="mb-4"><Notice tone="warning">本商品含演示数据，相关实验指标和投放建议不能代表真实经营结果。</Notice></div> : null}
       <AdWorkflowPanel product={product} />
       <AdLinkRecommendationPanel
         links={product.promotion_links}
@@ -40,7 +43,7 @@ export function AdsTab({ product, adExperimentDashboard, canEdit, resolvedSearch
           <form action={`/products/${product.id}/ad-recommendations/generate`} method="post" data-pending-text="正在生成投放建议，通常需要 20–60 秒，请不要关闭页面…">
           <button
             type="submit"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700"
           >
             <Megaphone className="h-4 w-4" aria-hidden="true" />
             生成投放建议
@@ -109,7 +112,7 @@ export function AdsTab({ product, adExperimentDashboard, canEdit, resolvedSearch
                   type="submit"
                   name="confirmation_status"
                   value="confirmed"
-                  className="h-9 rounded-md bg-slate-950 px-3 text-xs font-semibold text-white hover:bg-slate-800"
+                  className="h-9 rounded-md bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700"
                 >
                   确认建议
                 </button>
