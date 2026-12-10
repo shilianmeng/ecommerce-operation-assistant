@@ -61,7 +61,7 @@ def update_user(
     user_id: int,
     payload: UserUpdate,
     db: SessionDep,
-    _current_user: Annotated[User, Depends(require_manage_users_permission)],
+    current_user: Annotated[User, Depends(require_manage_users_permission)],
 ) -> dict:
     """处理更新用户接口；完成身份、Workspace、资源归属和输入校验后返回结构化结果。"""
     # 先完成认证、Workspace 与资源归属校验，再进入会产生副作用的服务调用。
@@ -71,6 +71,14 @@ def update_user(
 
     # 未传 password 时保持原密码不变，避免编辑角色或状态时误清空登录凭据。
     changes = payload.model_dump(exclude_unset=True)
+    # 不允许改自己的角色或状态：唯一的 owner 一旦自降或自停，就没有人能再进用户管理。
+    role_changed = changes.get("role") not in (None, user.role)
+    status_changed = changes.get("status") not in (None, user.status)
+    if user.id == current_user.id and (role_changed or status_changed):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot change your own role or status",
+        )
     if "display_name" in changes and changes["display_name"] is not None:
         user.display_name = changes["display_name"].strip()
     if "role" in changes and changes["role"] is not None:

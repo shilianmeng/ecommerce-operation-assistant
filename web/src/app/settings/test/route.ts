@@ -1,4 +1,3 @@
-﻿import { redirect } from "next/navigation";
 import { NextRequest } from "next/server";
 
 import { API_BASE_URL } from "@/lib/api";
@@ -31,7 +30,8 @@ export async function POST(request: NextRequest) {
     message,
   });
 
-  redirect(`/settings?${params.toString()}`);
+  // 303 让浏览器改用 GET 打开结果页，刷新时不会重复提交。
+  return new Response(null, { status: 303, headers: { Location: `/settings/models?${params.toString()}` } });
 }
 
 

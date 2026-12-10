@@ -1,4 +1,3 @@
-﻿import { redirect } from "next/navigation";
 import { NextRequest } from "next/server";
 
 import { API_BASE_URL } from "@/lib/api";
@@ -44,7 +43,8 @@ export async function POST(request: NextRequest) {
   });
 
   // 保存结果通过 URL 参数回显，页面重新服务端渲染后读取最新脱敏配置。
-  redirect(`/settings?save=${response.ok ? "ok" : "error"}`);
+  // 303 让浏览器改用 GET 打开结果页，刷新时不会重复提交。
+  return new Response(null, { status: 303, headers: { Location: `/settings/models?save=${response.ok ? "ok" : "error"}` } });
 }
 
 /** 值，把不可信表单或 JSON 值转换为页面逻辑可安全使用的类型。 */

@@ -1,5 +1,4 @@
-﻿import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 
 import { API_BASE_URL } from "@/lib/api";
 import { authHeaders } from "@/lib/session";
@@ -19,7 +18,8 @@ export async function POST(request: Request) {
     }),
   });
 
-  revalidatePath("/settings");
-  redirect(`/settings?user=${response.ok ? "created" : "failed"}`);
+  revalidatePath("/settings/users");
+  // 303 让浏览器改用 GET 打开结果页，刷新时不会重复提交。
+  return new Response(null, { status: 303, headers: { Location: `/settings/users?user=${response.ok ? "created" : "failed"}` } });
 }
 

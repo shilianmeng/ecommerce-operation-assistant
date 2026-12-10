@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, LayoutDashboard, Package, Settings, Store, Upload, Users } from "lucide-react";
+import { Bot, LayoutDashboard, Package, Settings, ShieldCheck, Store, Upload, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -21,8 +21,9 @@ const mainItems: NavItem[] = [
 ];
 
 const settingItems: NavItem[] = [
-  { href: "/settings", label: "模型配置", icon: Settings, match: (p) => p.startsWith("/settings") },
-  { href: "/settings#members", label: "成员管理", icon: Users, match: () => false },
+  { href: "/settings/models", label: "模型配置", icon: Settings, match: (p) => p.startsWith("/settings/models") },
+  { href: "/settings/permissions", label: "权限说明", icon: ShieldCheck, match: (p) => p.startsWith("/settings/permissions") },
+  { href: "/settings/users", label: "用户管理", icon: Users, match: (p) => p.startsWith("/settings/users") },
 ];
 
 /** 全局左侧导航；高亮当前所在模块，导入中心与原首页一致只对可编辑账号显示。 */
@@ -39,7 +40,7 @@ export function SidebarNav({ canEdit, onNavigate }: { canEdit: boolean; onNaviga
           ))}
       </ul>
       <div>
-        <p className="px-3 pb-1 text-xs font-medium text-slate-400">设置</p>
+        <p className="px-3 pb-1 text-xs font-medium text-slate-400">系统设置</p>
         <ul className="flex flex-col gap-1">
           {settingItems.map((item) => (
             <NavLink key={item.href} item={item} active={item.match(pathname)} onNavigate={onNavigate} />
